@@ -18,7 +18,7 @@ const COINGECKO_MAP: Record<string, string> = {
   ADA: "cardano",
 };
 
-// Map our symbols to Yahoo Finance symbols
+// Map our symbols to Yahoo Finance chart symbols (including Prague .PR, Xetra .DE, Paris .PA)
 const YAHOO_SYMBOL_MAP: Record<string, string> = {
   NVDA: "NVDA",
   MSFT: "MSFT",
@@ -27,6 +27,9 @@ const YAHOO_SYMBOL_MAP: Record<string, string> = {
   GOOGL: "GOOGL",
   ASML: "ASML",
   LLY: "LLY",
+  CEZ: "CEZ.PR",
+  KOMB: "KOMB.PR",
+  MONET: "MONET.PR",
   JPM: "JPM",
   AAPL: "AAPL",
   TSLA: "TSLA",
@@ -44,6 +47,12 @@ const YAHOO_SYMBOL_MAP: Record<string, string> = {
   JNJ: "JNJ",
   ORCL: "ORCL",
   SAP: "SAP",
+  MC: "MC.PA",
+  VWCE: "VWCE.DE",
+  EUNL: "EUNL.DE",
+  SXR8: "SXR8.DE",
+  EXS1: "EXS1.DE",
+  EIMI: "EIMI.L",
   VOO: "VOO",
   VTI: "VTI",
   QQQ: "QQQ",
@@ -110,11 +119,13 @@ async function fetchCryptoQuotes(): Promise<Record<string, LiveQuote>> {
   return quotes;
 }
 
-async function fetchYahooQuotes(): Promise<Record<string, LiveQuote>> {
-  const quotes: Record<string, LiveQuote> = {};
+async function fetchSingleYahooChart(
+  ourSym: string,
+  yahooSym: string,
+  fxUsdToCzk: number
+): Promise<[string, LiveQuote] | null> {
   try {
-    const yahooSyms = Object.values(YAHOO_SYMBOL_MAP).join(",");
-    const url = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(yahooSyms)}`;
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?range=2d&interval=1d`;
     const res = await fetch(url, {
       next: { revalidate: 60 },
       signal: AbortSignal.timeout(4500),
@@ -123,37 +134,62 @@ async function fetchYahooQuotes(): Promise<Record<string, LiveQuote>> {
         Accept: "application/json",
       },
     });
-    if (res.ok) {
-      const data = await res.json();
-      const results = data?.quoteResponse?.result;
-      if (Array.isArray(results)) {
-        const reverseMap: Record<string, string> = {};
-        for (const [ourSym, ySym] of Object.entries(YAHOO_SYMBOL_MAP)) {
-          reverseMap[ySym] = ourSym;
-        }
-        for (const r of results) {
-          const ourSym = reverseMap[r.symbol];
-          if (ourSym && typeof r.regularMarketPrice === "number") {
-            quotes[ourSym] = {
-              price: Number(r.regularMarketPrice.toFixed(2)),
-              change24h: Number((r.regularMarketChangePercent ?? 0).toFixed(2)),
-              live: true,
-            };
-          }
-        }
-      }
+    if (!res.ok) return null;
+    const data = await res.json();
+    const meta = data?.chart?.result?.[0]?.meta;
+    const rawPrice = meta?.regularMarketPrice;
+    if (typeof rawPrice !== "number" || !Number.isFinite(rawPrice)) return null;
+
+    const prevClose =
+      typeof meta?.chartPreviousClose === "number" && meta.chartPreviousClose > 0
+        ? meta.chartPreviousClose
+        : rawPrice;
+    const changePct = ((rawPrice - prevClose) / prevClose) * 100;
+
+    // Convert CZK-quoted Prague stocks to internal USD base so currency switcher stays accurate
+    let priceUsd = rawPrice;
+    if (meta?.currency === "CZK" && fxUsdToCzk > 0) {
+      priceUsd = rawPrice / fxUsdToCzk;
+    } else if (meta?.currency === "EUR") {
+      priceUsd = rawPrice * 1.08;
     }
+
+    return [
+      ourSym,
+      {
+        price: Number(priceUsd.toFixed(2)),
+        change24h: Number(changePct.toFixed(2)),
+        live: true,
+      },
+    ];
   } catch {
-    // ignore
+    return null;
+  }
+}
+
+async function fetchYahooQuotes(
+  fxUsdToCzk: number
+): Promise<Record<string, LiveQuote>> {
+  const quotes: Record<string, LiveQuote> = {};
+  const entries = Object.entries(YAHOO_SYMBOL_MAP);
+  const results = await Promise.all(
+    entries.map(([ourSym, yahooSym]) =>
+      fetchSingleYahooChart(ourSym, yahooSym, fxUsdToCzk)
+    )
+  );
+  for (const item of results) {
+    if (item) {
+      quotes[item[0]] = item[1];
+    }
   }
   return quotes;
 }
 
 export async function GET() {
-  const [fx, cryptoQuotes, stockQuotes] = await Promise.all([
-    fetchFxRate(),
+  const fx = await fetchFxRate();
+  const [cryptoQuotes, stockQuotes] = await Promise.all([
     fetchCryptoQuotes(),
-    fetchYahooQuotes(),
+    fetchYahooQuotes(fx.rate),
   ]);
 
   const quotes: Record<string, LiveQuote> = {
