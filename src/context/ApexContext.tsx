@@ -23,6 +23,7 @@ import {
 
 export type AdvisorSubTab = "picks" | "chat" | "dca";
 export type Language = "cs" | "en";
+export type AiProvider = "gemini" | "openai";
 
 interface LiveQuotePayload {
   price: number;
@@ -143,6 +144,10 @@ interface ApexContextValue {
     tier: string;
   };
   updateUserProfile: (data: { name: string }) => void;
+  aiProvider: AiProvider;
+  aiApiKey: string;
+  saveAiConfig: (provider: AiProvider, key: string) => void;
+  clearAiKey: () => void;
   markAlertRead: (id: string) => void;
   markAllAlertsRead: () => void;
 }
@@ -175,6 +180,8 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
     name: "",
     tier: "Investiční Poradce",
   });
+  const [aiProvider, setAiProvider] = useState<AiProvider>("gemini");
+  const [aiApiKey, setAiApiKey] = useState<string>("");
 
   useEffect(() => {
     try {
@@ -192,6 +199,14 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
       const savedLang = window.localStorage.getItem("apex_lang_v1");
       if (savedLang === "en" || savedLang === "cs") {
         setLangState(savedLang);
+      }
+      const savedProvider = window.localStorage.getItem("apex_ai_provider_v1");
+      if (savedProvider === "gemini" || savedProvider === "openai") {
+        setAiProvider(savedProvider);
+      }
+      const savedAiKey = window.localStorage.getItem("apex_ai_key_v1");
+      if (savedAiKey) {
+        setAiApiKey(savedAiKey);
       }
     } catch {
       // ignore
@@ -315,6 +330,31 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const saveAiConfig = useCallback((provider: AiProvider, key: string) => {
+    const trimmed = key.trim();
+    setAiProvider(provider);
+    setAiApiKey(trimmed);
+    try {
+      window.localStorage.setItem("apex_ai_provider_v1", provider);
+      if (trimmed) {
+        window.localStorage.setItem("apex_ai_key_v1", trimmed);
+      } else {
+        window.localStorage.removeItem("apex_ai_key_v1");
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const clearAiKey = useCallback(() => {
+    setAiApiKey("");
+    try {
+      window.localStorage.removeItem("apex_ai_key_v1");
+    } catch {
+      // ignore
+    }
+  }, []);
+
   const markAlertRead = useCallback((id: string) => {
     setAlerts((prev) =>
       prev.map((a) => (a.id === id ? { ...a, read: true } : a))
@@ -362,6 +402,10 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         userProfile,
         updateUserProfile,
+        aiProvider,
+        aiApiKey,
+        saveAiConfig,
+        clearAiKey,
         markAlertRead,
         markAllAlertsRead,
       }}

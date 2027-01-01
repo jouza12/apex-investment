@@ -254,8 +254,17 @@ function buildLocalAdvisorReply(
 }
 
 export function AiChatAdvisor() {
-  const { assets, currency, usdToCzk, lang, userProfile, openAssetDetail } =
-    useApex();
+  const {
+    assets,
+    currency,
+    usdToCzk,
+    lang,
+    userProfile,
+    openAssetDetail,
+    aiProvider,
+    aiApiKey,
+    setActiveTab,
+  } = useApex();
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
@@ -305,6 +314,8 @@ export function AiChatAdvisor() {
           lang,
           currency,
           usdToCzk,
+          provider: aiProvider,
+          userApiKey: aiApiKey || undefined,
           assets: assets.map((a) => ({
             id: a.id,
             symbol: a.symbol,
@@ -322,7 +333,12 @@ export function AiChatAdvisor() {
       });
       if (res.ok) {
         const data = await res.json();
-        if (data?.mode === "llm" && data?.text) {
+        if (
+          (data?.mode === "gemini" ||
+            data?.mode === "openai" ||
+            data?.mode === "llm") &&
+          data?.text
+        ) {
           setMessages((prev) => [
             ...prev,
             {
@@ -333,6 +349,16 @@ export function AiChatAdvisor() {
             },
           ]);
           return;
+        }
+        if (data?.error) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `err-${Date.now()}`,
+              role: "assistant",
+              text: `⚠️ ${data.error}`,
+            },
+          ]);
         }
       }
     } catch {
@@ -377,6 +403,22 @@ export function AiChatAdvisor() {
               </p>
             </div>
           </div>
+
+          <button
+            onClick={() => setActiveTab("settings")}
+            className={cn(
+              "rounded-full px-3 py-1 text-[11px] font-semibold transition",
+              aiApiKey
+                ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400"
+                : "border border-slate-200 bg-slate-50 text-slate-600 hover:border-emerald-500/50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+            )}
+          >
+            {aiApiKey
+              ? `${aiProvider === "gemini" ? "Gemini" : "OpenAI"} Live`
+              : isEn
+              ? "Connect API Key →"
+              : "Připojit API klíč →"}
+          </button>
         </div>
 
         <div className="max-h-[460px] space-y-4 overflow-y-auto p-5">
