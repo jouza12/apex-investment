@@ -213,12 +213,6 @@ async function fetchSingleYahooChart(
       conv = fxEurToUsd;
     }
 
-    const prevClose =
-      typeof meta?.chartPreviousClose === "number" && meta.chartPreviousClose > 0
-        ? meta.chartPreviousClose
-        : rawPrice;
-    const changePct = ((rawPrice - prevClose) / prevClose) * 100;
-
     // Parse real 30-day OHLC candles
     const timestamps: number[] = result?.timestamp || [];
     const quote = result?.indicators?.quote?.[0];
@@ -249,6 +243,15 @@ async function fetchSingleYahooChart(
       }
     }
 
+    const priceUsd = rawPrice * conv;
+    // Use yesterday's close (second-to-last daily candle), NOT meta.chartPreviousClose (which is 1 month ago on range=1mo)
+    const prevDayCloseUsd =
+      candles.length >= 2 && candles[candles.length - 2].close > 0
+        ? candles[candles.length - 2].close
+        : priceUsd;
+    const changePct =
+      prevDayCloseUsd > 0 ? ((priceUsd - prevDayCloseUsd) / prevDayCloseUsd) * 100 : 0;
+
     const high52w =
       typeof meta?.fiftyTwoWeekHigh === "number"
         ? Number((meta.fiftyTwoWeekHigh * conv).toFixed(2))
@@ -261,7 +264,7 @@ async function fetchSingleYahooChart(
     return [
       ourSym,
       {
-        price: Number((rawPrice * conv).toFixed(2)),
+        price: Number(priceUsd.toFixed(2)),
         change24h: Number(changePct.toFixed(2)),
         high52w,
         low52w,
