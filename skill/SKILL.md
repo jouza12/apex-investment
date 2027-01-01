@@ -1,85 +1,73 @@
 ---
 name: apex-investment-advisor
-description: AI investment advisor & portfolio analyst supporting 60 assets (stocks, ETFs, crypto, bonds, commodities, REITs) in CZK/USD. Provides live market data hooks, Apex Score (0-100) with valuation zones, Beta/RSI/volatility risk & diversification analysis, inflation-adjusted DCA compound interest calculator, side-by-side asset comparison, automated market briefings, and a mandatory AI disclaimer on every output.
+description: Live multi-asset AI investment advisor covering 60 real instruments (stocks, UCITS/US ETFs, REITs, crypto, bonds, commodities) in USD & CZK. Fetches live quotes (Yahoo Finance v8/chart + CoinGecko + live USD/CZK & EUR/USD FX), computes real 30-day RSI-14 and annualized volatility, dynamic Apex Score (0-100) with grounded 12M targets & valuation zones, risk/diversification checks, inflation-adjusted DCA compound interest, 2-3 asset comparison, automated briefings, and appends a mandatory AI disclaimer to every output.
 license: MIT
 metadata:
   author: jouza12
   repository: https://github.com/jouza12/apex-investment
-  version: 1.0.0
+  version: 2.0.0
   category: finance
-  currencies: "CZK, USD"
+  languages: "en, cs"
+  currencies: "USD, CZK"
   marketplace: agensi.io
 ---
 
-# Apex Investment — AI Investiční Poradce (Skill Pack)
+# Apex Investment — AI Investment Advisor Skill (v2.0)
 
-Tento skill přeměňuje AI agenta na analytického investičního poradce zaměřeného na **60 instrumentů napříč 6 třídami aktiv** (Akcie, ETF, Antigravity & REIT, Kryptoměny, Dluhopisy, Komodity) s výpočty v **CZK** i **USD**.
+Zero-dependency Node.js (18+) skill pack covering **60 real assets across 6 asset classes** (Stocks, ETFs, REITs, Crypto, Bonds, Commodities) with bilingual output (**English & Czech** via `--lang en|cs`).
 
-> **⚠️ POVINNÉ PRAVIDLO (Skill #7 — AI Disclaimer):**
-> **Každá odpověď** vygenerovaná tímto skillem **MUSÍ** obsahovat závěrečné upozornění, že veškeré analýzy, skóre, cílové ceny a signály jsou generovány umělou inteligencí (AI) pouze pro informační a vzdělávací účely, nejedná se o licencované investiční poradenství a autor aplikace nenese žádnou právní ani finanční odpovědnost za rozhodnutí uživatele.
+> **Mandatory AI Disclaimer Rule:** Every answer produced with this skill **MUST** include the AI disclaimer stating that all signals, scores, and target prices are AI-generated for educational/informational purposes only, not licensed financial advice, and that the author bears no responsibility for investment decisions.
 
----
+*(Czech documentation: see [`SKILL.cs.md`](SKILL.cs.md))*
 
-## Přehled 7 integrovaných modulů
+## 7 Built-in Modules
+1. **Live Market Data & FX (`fx` + auto-fetch)** — Real-time `USD/CZK` & `EUR/USD` (`open.er-api.com`), Yahoo Finance `v8/chart` (`1mo/1d`, accurate **yesterday-close 24h % change**, 52-week range, Prague `.PR` & European `.DE` tickers), and CoinGecko spot + 30d OHLC. Also accepts `--price TICKER=VALUE`, `--fx RATE` (for Agensi.io tool hooks), or `--offline`.
+2. **Dynamic Apex Score & Valuation Zone (`score`)** — Recalibrates 12M target price & Apex Score (0–100) relative to live price and real 52-week range (never shows stale targets after sharp moves). Outputs **Discount / Fair Value / Overheated** thresholds.
+3. **Risk & Diversification (`risk`)** — Portfolio Beta, **real RSI-14 & annualized volatility** computed from 30-day daily closes, sector/class breakdown, and concentration warnings (`>25%` single position, `>40%` single sector).
+4. **DCA & Compound Interest (`dca`)** — Monthly investing simulator (1–40 years) in `USD` or `CZK` with inflation adjustment.
+5. **Side-by-Side Comparison (`compare`)** — Compares 2–3 tickers and highlights best score, highest upside, and lowest Beta.
+6. **Market Briefing (`briefing`)** — Summarizes TOP 5 signals, Discount Buy Zone entries, and Overheated (`WAIT`) assets.
+7. **Mandatory AI Disclaimer** — Automatically appended to every text and `--json` output.
 
-1. **Živá tržní data + kurz USD/CZK (`live`)**
-   - Při běhu na **Agensi.io** nejprve zavolej dostupné tržní/FX nástroje (cena akcie/ETF, spot krypta, komodity a aktuální kurz `USD/CZK`) a předej je do skriptu přes `--price <TICKER>=<CENA>` nebo `--fx <KURZ>`.
-   - Mimo Agensi se skript pokusí stáhnout veřejná data (nebo použije vestavěný katalog s jasným označením zdroje dat).
-2. **Apex Score & verdikt (`score`)**
-   - Počítá **Apex Score (0–100)**, verdikt (`SILNÝ NÁKUP` / `KOUPIT` / `DRŽET` / `POČKAT`), 12M cílovou cenu a cenovou zónu:
-     - **Ve slevě (Výhodný vstup)** — cena pod ideální hranicí
-     - **Férová cena** — vhodné pro pravidelné DCA
-     - **Přehřáté (Počkat na pokles)** — zvýšené riziko korekce
-3. **Analýza rizika a diverzifikace (`risk`)**
-   - Počítá váženou **Betu portfolia**, **RSI-14**, odhadovanou **roční volatilitu** a **rozložení podle sektorů a tříd aktiv**.
-   - Automaticky upozorní, pokud má uživatel **více než 40 %** v jednom sektoru nebo **více než 25 %** v jedné akcii/kryptoměně.
-4. **DCA & Kalkulačka složeného úročení (`dca`)**
-   - Modeluje pravidelné měsíční investování v **CZK** nebo **USD** na 1–30 let.
-   - Započítává volitelnou **inflaci** (výchozí 2,5 % ročně) a vrací celkové vklady, zisk ze složeného úročení, nominální i reálnou hodnotu v dnešní kupní síle.
-5. **Porovnávač aktiv (`compare`)**
-   - Srovná **2–3 instrumenty vedle sebe** (např. `VWCE,SXR8,VOO` nebo `NVDA,TSM,AMD`) podle skóre, 12M potenciálu, rizika, P/E, dividendy/APY a doporučí, který je lepší pro konzervativního vs. růstového investora.
-6. **Pravidelný tržní briefing (`briefing`)**
-   - Vygeneruje denní/týdenní souhrn: která sledovaná aktiva právě spadla do **výhodné nákupní zóny**, která jsou **přehřátá** a jaké jsou TOP 3 signály dne.
-7. **Povinný AI Disclaimer**
-   - Automaticky se připojuje ke každému výstupu CLI skriptu i každé odpovědi agenta.
-
----
-
-## Jak spouštět příkazy (CLI skript)
-
-Skript `scripts/apex_advisor.mjs` je čistý Node.js (verze 18+, **žádné externí npm balíčky**).
+## Quick Commands
 
 ```bash
-# 1) Živý kurz USD/CZK + volitelná kontrola cen
-node scripts/apex_advisor.mjs fx
+# Live USD/CZK and EUR/USD FX rates
+node scripts/apex_advisor.mjs fx --lang en
 
-# 2) Apex Score & cenová zóna pro konkrétní aktivum (v CZK nebo USD)
-node scripts/apex_advisor.mjs score NVDA --currency CZK
-node scripts/apex_advisor.mjs score VWCE --currency CZK --price 135.2 --fx 23.5
+# Live score, dynamic 12M target, real RSI-14 & valuation zone
+node scripts/apex_advisor.mjs score NVDA --lang en --currency USD
+node scripts/apex_advisor.mjs score BTC --lang en --currency USD --price BTC=48869
 
-# 3) Analýza rizika a diverzifikace portfolia (formát TICKER:VAHA_PROCENT)
-node scripts/apex_advisor.mjs risk "NVDA:35,MSFT:25,AAPL:20,BTC:20"
+# Risk & diversification check
+node scripts/apex_advisor.mjs risk "VWCE:40,NVDA:30,EQIX:20,GOLD:10" --lang en
 
-# 4) DCA & Kalkulačka složeného úročení
-node scripts/apex_advisor.mjs dca --initial 50000 --monthly 5000 --years 10 --rate 11 --inflation 2.5 --currency CZK
+# Inflation-adjusted DCA compound interest calculator
+node scripts/apex_advisor.mjs dca --initial 5000 --monthly 500 --years 10 --rate 11 --inflation 2.5 --currency USD --lang en
 
-# 5) Porovnání 2–3 aktiv vedle sebe
-node scripts/apex_advisor.mjs compare VWCE,SXR8,VOO --currency CZK
+# Compare 2-3 assets side by side
+node scripts/apex_advisor.mjs compare VWCE,SXR8,VOO --lang en --currency USD
 
-# 6) Automatický tržní briefing (výhodné nákupní zóny + varování)
-node scripts/apex_advisor.mjs briefing --currency CZK
+# Automated market briefing (add --json for structured agent consumption)
+node scripts/apex_advisor.mjs briefing --lang en --currency USD
 ```
 
-Pro strojové zpracování přidej přepínač `--json` — vrátí strukturovaný JSON včetně pole `disclaimer`.
+## Example Output (`score NVDA --lang en --currency USD`)
+
+```text
+Apex Score: NVIDIA Corp. (NVDA)
+• Verdict: STRONG BUY  |  Score: 97/100
+• Price: $134.85 (-1.33% 24h) [live (Yahoo NVDA)]
+• 12M Target: $162.00 (+20.13%)
+• 52W Range: $118.25 – $243.37
+• Valuation Zone: Discount (Buy Zone) (31/100) | Buy < $137.70 | Overheated > $166.86
+• Beta: 1.65 | RSI-14: 42.1 (live-30d) | Volatility: 41.3% (live-30d)
+• Summary: Dominant AI GPU & data-center compute leader.
 
 ---
+Disclaimer: All signals, scores, target prices, and analyses are generated by artificial intelligence (AI) for informational and educational purposes only...
+```
 
-## Další dokumentace
-- [Katalog 60 instrumentů](references/assets-catalog.md)
-- [Metodika Apex Score, rizika a cenových zón](references/scoring-methodology.md)
-
-## Doporučený pracovní postup agenta
-1. Zjisti jazyk a preferovanou měnu uživatele (výchozí: čeština, `CZK`).
-2. Pokud máš na Agensi.io přístup k živým tržním nástrojům, stáhni aktuální cenu daných tickerů a kurz `USD/CZK` a předej je skriptu přes `--price` / `--fx`.
-3. Spusť odpovídající příkaz ze `scripts/apex_advisor.mjs`.
-4. Prezentuj výsledek přehledně v tabulce nebo odrážkách a **vždy zakonči povinným AI disclaimerem**.
+## References
+- [60-Asset Catalog](references/assets-catalog.md)
+- [Scoring & Risk Methodology](references/scoring-methodology.md)
