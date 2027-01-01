@@ -13,8 +13,44 @@
  *  7. Mandatory AI Disclaimer in both Czech & English appended to EVERY output
  */
 
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 const DEFAULT_USD_TO_CZK = 23.45;
 const DEFAULT_EUR_TO_USD = 1.08;
+const CACHE_FILE = path.join(os.tmpdir(), "apex_advisor_cache_v2.json");
+const CACHE_TTL_MS = 60_000;
+
+function readCache() {
+  try {
+    if (!fs.existsSync(CACHE_FILE)) return {};
+    return JSON.parse(fs.readFileSync(CACHE_FILE, "utf8")) || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeCache(cache) {
+  try {
+    fs.writeFileSync(CACHE_FILE, JSON.stringify(cache), "utf8");
+  } catch {}
+}
+
+function getCached(key) {
+  const cache = readCache();
+  const entry = cache[key];
+  if (entry && Date.now() - entry.ts < CACHE_TTL_MS) {
+    return entry.data;
+  }
+  return null;
+}
+
+function setCached(key, data) {
+  const cache = readCache();
+  cache[key] = { ts: Date.now(), data };
+  writeCache(cache);
+}
 
 const DISCLAIMER = {
   cs: "Upozornění: Veškeré pokyny, signály, skóre, cílové ceny a analýzy jsou generovány umělou inteligencí (AI) pouze pro informační a vzdělávací účely. Nejedná se o licencované investiční poradenství ani osobní doporučení autora aplikace. Autor nenese žádnou právní ani finanční odpovědnost za tvá investiční rozhodnutí.",
@@ -41,7 +77,7 @@ const YAHOO_SYMBOL_MAP = {
   VWCE: "VWCE.DE", EUNL: "EUNL.DE", SXR8: "SXR8.DE", EXS1: "EXS1.DE", EIMI: "EIMI.L",
   VOO: "VOO", VTI: "VTI", QQQ: "QQQ", SCHD: "SCHD", VNQ: "VNQ", BOTZ: "BOTZ",
   O: "O", PLD: "PLD", AMT: "AMT", EQIX: "EQIX", DLR: "DLR",
-  TLT: "TLT", GOLD: "GC=F", SLV: "SLV", COPX: "COPX", URA: "URA", USO: "USO",
+  TLT: "TLT", US10Y: "IEF", DE10Y: "EUNH.DE", GOLD: "GC=F", SLV: "SLV", COPX: "COPX", URA: "URA", USO: "USO",
 };
 
 const CATALOG = [
@@ -200,6 +236,8 @@ async function fetchFxRates(manualFx, offline) {
   if (offline) {
     return { usdToCzk: DEFAULT_USD_TO_CZK, eurToUsd: DEFAULT_EUR_TO_USD, source: "offline fallback" };
   }
+  const cachedFx = getCached("fx");
+  if (cachedFx) return cachedFx;
   try {
     const res = await fetch("https://open.er-api.com/v6/latest/USD", { signal: AbortSignal.timeout(4000) });
     if (res.ok) {
@@ -207,11 +245,13 @@ async function fetchFxRates(manualFx, offline) {
       const czk = data?.rates?.CZK;
       const eur = data?.rates?.EUR;
       if (typeof czk === "number" && czk > 0) {
-        return {
+        const fxOut = {
           usdToCzk: Number(czk.toFixed(4)),
           eurToUsd: typeof eur === "number" && eur > 0 ? Number((1 / eur).toFixed(4)) : DEFAULT_EUR_TO_USD,
           source: "live (open.er-api.com)",
         };
+        setCached("fx", fxOut);
+        return fxOut;
       }
     }
   } catch {}
@@ -298,10 +338,19 @@ async function fetchLiveForSymbols(symbols, fx, offline, manualPrices) {
         map[sym] = { price: manualPrices[sym], source: "CLI --price", closes: [] };
         return;
       }
+      const cacheKey = `q_${sym}`;
+      const cached = getCached(cacheKey);
+      if (cached) {
+        map[sym] = { ...cached, source: `${cached.source} [cache 60s]` };
+        return;
+      }
       const live = COINGECKO_MAP[sym]
         ? await fetchLiveCrypto(sym)
         : await fetchLiveYahoo(sym, fx.usdToCzk, fx.eurToUsd);
-      if (live) map[sym] = live;
+      if (live) {
+        setCached(cacheKey, live);
+        map[sym] = live;
+      }
     })
   );
   return map;

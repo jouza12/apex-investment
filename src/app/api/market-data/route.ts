@@ -76,6 +76,8 @@ const YAHOO_SYMBOL_MAP: Record<string, string> = {
   EQIX: "EQIX",
   DLR: "DLR",
   TLT: "TLT",
+  US10Y: "IEF",
+  DE10Y: "EUNH.DE",
   GOLD: "GC=F",
   SLV: "SLV",
   COPX: "COPX",
