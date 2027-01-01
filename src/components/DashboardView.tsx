@@ -9,7 +9,7 @@ import {
   Building2,
   Calculator,
   CheckCircle2,
-  Layers,
+  MessageSquare,
   ShieldCheck,
   Sparkles,
   TrendingUp,
@@ -41,9 +41,12 @@ export function DashboardView() {
     watchlistIds,
     alerts,
     currency,
+    usdToCzk,
     theme,
+    userProfile,
     openAssetDetail,
     openDcaCalculator,
+    openAiChat,
     setActiveTab,
     setSearchQuery,
   } = useApex();
@@ -101,10 +104,10 @@ export function DashboardView() {
       onClick: () => openAssetDetail("btc"),
     },
     {
-      label: "Antigravity",
-      sub: "Stabilita 99,8 %",
-      icon: Layers,
-      onClick: () => openAssetDetail("aero-tower"),
+      label: "AI Chat",
+      sub: "Zeptej se poradce",
+      icon: MessageSquare,
+      onClick: () => openAiChat(),
     },
     {
       label: "DCA Kalkulačka",
@@ -134,12 +137,31 @@ export function DashboardView() {
                 Denní přehled AI poradce
               </div>
               <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-                Nejlepší příležitosti dnešního dne
+                {userProfile.name.trim()
+                  ? `Vítej zpět, ${userProfile.name.trim()}`
+                  : "Nejlepší příležitosti dnešního dne"}
               </h1>
               <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                Tržní nálada je <strong className="text-emerald-600 dark:text-emerald-400">mírně býčí (74/100)</strong>.
-                Nejsilnější poměr výnosu a rizika dnes ukazují AI akcie, indexové
-                ETF a frakční nemovitosti Antigravity.
+                Tržní nálada je{" "}
+                <strong className="text-emerald-600 dark:text-emerald-400">
+                  mírně býčí (74/100)
+                </strong>
+                . Sledujeme 60 reálných aktiv s aktuálním kurzem{" "}
+                <strong className="tabular-nums">
+                  1 USD = {usdToCzk.toFixed(2)} Kč
+                </strong>
+                .
+                {!userProfile.name.trim() && (
+                  <>
+                    {" "}
+                    <button
+                      onClick={() => setActiveTab("settings")}
+                      className="font-semibold text-emerald-600 underline hover:text-emerald-500 dark:text-emerald-400"
+                    >
+                      Vyplň si jméno investora
+                    </button>
+                  </>
+                )}
               </p>
             </div>
 
@@ -306,10 +328,11 @@ export function DashboardView() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xs font-bold tracking-wider text-slate-900 uppercase dark:text-white">
-              Antigravity Architecture · Ověřené výnosové projekty
+              Nemovitostní fondy (REIT) · Pravidelné dividendy
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Frakční nemovitosti s vysokou stabilitou a ročním výnosem (APY)
+              Reálné veřejně obchodované REIT fondy (datacentra, 5G věže,
+              logistika, komerční nemovitosti)
             </p>
           </div>
           <button

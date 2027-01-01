@@ -43,11 +43,11 @@ const STRATEGIES: Record<
   balanced: {
     label: "Vyvážená (11 % p.a.)",
     rate: 11,
-    desc: "Kombinace ETF (VWCE/VOO), Antigravity a AI akcií.",
+    desc: "Kombinace ETF (VWCE/VOO), nemovitostních REIT a AI akcií.",
     allocation: [
       { name: "ETF (VWCE / SXR8)", pct: 40, color: "#06B6D4" },
       { name: "Akcie (NVDA / MSFT / TSM)", pct: 25, color: "#3B82F6" },
-      { name: "Antigravity (Aero-Tower)", pct: 20, color: "#10B981" },
+      { name: "Nemovitosti REIT (EQIX / O)", pct: 20, color: "#10B981" },
       { name: "Zlato & Bitcoin", pct: 15, color: "#F59E0B" },
     ],
   },
@@ -56,10 +56,10 @@ const STRATEGIES: Record<
     rate: 15,
     desc: "Dynamická strategie s vyšším podílem AI akcií a krypta.",
     allocation: [
-      { name: "AI Akcie (NVDA / TSM / ASML)", pct: 40, color: "#3B82F6" },
+      { name: "AI Akcie (NVDA / AVGO / TSM)", pct: 40, color: "#3B82F6" },
       { name: "Nasdaq & AI ETF (QQQ / BOTZ)", pct: 25, color: "#06B6D4" },
       { name: "Kryptoměny (BTC / ETH)", pct: 20, color: "#F59E0B" },
-      { name: "Antigravity (Aero-Tower)", pct: 15, color: "#10B981" },
+      { name: "Data Center REIT (EQIX / DLR)", pct: 15, color: "#10B981" },
     ],
   },
 };

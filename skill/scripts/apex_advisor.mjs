@@ -60,11 +60,11 @@ const CATALOG = [
   { symbol: "EIMI", name: "iShares Core MSCI EM", assetClass: "etf", sector: "Rozvíjející se trhy", price: 36.8, targetPrice: 43.0, low52w: 29.8, high52w: 39.4, pe: 13.9, yieldApy: 0, beta: 0.88, rsi: 49, volatility: 19, risk: "Střední", horizon: "5+ let", score: 81, summary: "Historicky levné rozvíjející se trhy (P/E 13,9x) pro diverzifikaci." },
   { symbol: "BOTZ", name: "Global X Robotics & AI ETF", assetClass: "etf", sector: "Technologie / AI", price: 34.6, targetPrice: 42.0, low52w: 26.4, high52w: 37.8, pe: 35.1, yieldApy: 0, beta: 1.38, rsi: 55, volatility: 28, risk: "Vyšší", horizon: "3–5 let", score: 82, summary: "Tematické ETF na průmyslovou robotiku a automatizaci." },
 
-  // Antigravity & REIT (5)
+  // Nemovitosti REIT (5)
   { symbol: "PLD", name: "Prologis, Inc. (Logistický REIT)", assetClass: "antigravity", sector: "Nemovitosti", price: 114.8, targetPrice: 136.0, low52w: 101.2, high52w: 137.5, pe: 20.5, yieldApy: 3.4, beta: 0.85, rsi: 46, volatility: 20, risk: "Nízké", horizon: "3–10 let", score: 84, summary: "Největší světový vlastník logistických hal s obsazeností 97,9 %." },
-  { symbol: "AERO", name: "Aero-Tower Alpha", assetClass: "antigravity", sector: "Nemovitosti", price: 4201.0, targetPrice: 4950.0, low52w: 3120.0, high52w: 4380.0, pe: 18.4, yieldApy: 11.4, beta: 0.45, rsi: 53, volatility: 13, risk: "Střední", horizon: "2–5 let", score: 93, summary: "Frakční nemovitost se stabilitou 99,8 % a výnosem 11,4 % APY." },
-  { symbol: "STRB3", name: "Stratosphere Ring B-3", assetClass: "antigravity", sector: "Nemovitosti", price: 3200.0, targetPrice: 3680.0, low52w: 2540.0, high52w: 3390.0, pe: 21.1, yieldApy: 9.8, beta: 0.48, rsi: 51, volatility: 14, risk: "Střední", horizon: "3–5 let", score: 86, summary: "Stabilita 99,4 % a pravidelný výnos 9,8 % APY." },
-  { symbol: "CLDC", name: "Cloud-Citadel Nexus", assetClass: "antigravity", sector: "Nemovitosti", price: 2150.0, targetPrice: 2480.0, low52w: 1780.0, high52w: 2290.0, pe: 16.9, yieldApy: 10.2, beta: 0.52, rsi: 48, volatility: 15, risk: "Střední", horizon: "2–5 let", score: 85, summary: "Datové centrum pro AI výpočty s kvartálním výnosem 10,2 % APY." },
+  { symbol: "EQIX", name: "Equinix, Inc. (AI Data Center REIT)", assetClass: "antigravity", sector: "Nemovitosti", price: 912.0, targetPrice: 1060.0, low52w: 692.0, high52w: 994.0, pe: 26.8, yieldApy: 1.95, beta: 0.72, rsi: 53, volatility: 21, risk: "Střední", horizon: "3–10 let", score: 90, summary: "Největší světový provozovatel AI a cloudových datových center." },
+  { symbol: "AMT", name: "American Tower Corp. (5G REIT)", assetClass: "antigravity", sector: "Nemovitosti", price: 196.4, targetPrice: 235.0, low52w: 168.9, high52w: 243.5, pe: 19.2, yieldApy: 3.3, beta: 0.65, rsi: 47, volatility: 19, risk: "Nízké", horizon: "3–10 let", score: 86, summary: "224 000 telekomunikačních věží pro 5G sítě s dividendou 3,3 %." },
+  { symbol: "DLR", name: "Digital Realty Trust (REIT)", assetClass: "antigravity", sector: "Nemovitosti", price: 174.2, targetPrice: 204.0, low52w: 131.5, high52w: 198.0, pe: 24.5, yieldApy: 2.8, beta: 0.74, rsi: 51, volatility: 22, risk: "Střední", horizon: "3–5 let", score: 85, summary: "300+ hyperscale datových center v 25 zemích pro cloud a AI." },
   { symbol: "O", name: "Realty Income Corp. (REIT)", assetClass: "antigravity", sector: "Nemovitosti", price: 58.4, targetPrice: 67.5, low52w: 50.7, high52w: 64.9, pe: 14.2, yieldApy: 5.45, beta: 0.68, rsi: 45, volatility: 17, risk: "Nízké", horizon: "3–10 let", score: 83, summary: "Legendární měsíční dividenda (5,45 % p.a.) a obsazenost 98,7 %." },
 
   // Kryptoměny (7)
@@ -93,7 +93,7 @@ const CATALOG = [
 const CLASS_LABELS = {
   stocks: "Akcie",
   etf: "ETF",
-  antigravity: "Antigravity & REIT",
+  antigravity: "Nemovitosti (REIT)",
   crypto: "Kryptoměny",
   bonds: "Dluhopisy",
   commodities: "Komodity",

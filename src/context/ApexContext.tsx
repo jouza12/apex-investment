@@ -12,11 +12,19 @@ import {
   INITIAL_ASSETS,
   INITIAL_WATCHLIST_IDS,
 } from "@/data/mockData";
-import { Currency } from "@/lib/utils";
+import { Currency, USD_TO_CZK } from "@/lib/utils";
 import { Asset, MarketAlert, NavTab } from "@/types/investment";
+
+export type AdvisorSubTab = "picks" | "chat" | "dca";
 
 interface ApexContextValue {
   assets: Asset[];
+  liveSymbols: string[];
+  usdToCzk: number;
+  fxLive: boolean;
+  lastUpdated: string | null;
+  isRefreshing: boolean;
+  refreshMarketData: () => Promise<void>;
   watchlistIds: string[];
   toggleWatchlist: (assetId: string) => void;
   alerts: MarketAlert[];
@@ -27,9 +35,10 @@ interface ApexContextValue {
   setTheme: (t: "dark" | "light") => void;
   activeTab: NavTab;
   setActiveTab: (tab: NavTab) => void;
-  advisorSubTab: "picks" | "dca";
-  setAdvisorSubTab: (sub: "picks" | "dca") => void;
+  advisorSubTab: AdvisorSubTab;
+  setAdvisorSubTab: (sub: AdvisorSubTab) => void;
   openDcaCalculator: () => void;
+  openAiChat: () => void;
   selectedAssetId: string | null;
   setSelectedAssetId: (id: string | null) => void;
   openAssetDetail: (id: string) => void;
@@ -51,6 +60,12 @@ const ApexContext = createContext<ApexContextValue | null>(null);
 
 export function ApexProvider({ children }: { children: React.ReactNode }) {
   const [assets, setAssets] = useState<Asset[]>(INITIAL_ASSETS);
+  const [liveSymbols, setLiveSymbols] = useState<string[]>([]);
+  const [usdToCzk, setUsdToCzk] = useState<number>(USD_TO_CZK);
+  const [fxLive, setFxLive] = useState<boolean>(false);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+
   const [watchlistIds, setWatchlistIds] = useState<string[]>(
     INITIAL_WATCHLIST_IDS
   );
@@ -58,14 +73,14 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
   const [currency, setCurrency] = useState<Currency>("CZK");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
-  const [advisorSubTab, setAdvisorSubTab] = useState<"picks" | "dca">("picks");
+  const [advisorSubTab, setAdvisorSubTab] = useState<AdvisorSubTab>("picks");
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [liveSimulation, setLiveSimulation] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [userProfile, setUserProfile] = useState({
     name: "",
-    tier: "AI Poradce PRO",
+    tier: "Investiční Poradce",
   });
 
   useEffect(() => {
@@ -86,10 +101,69 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 350);
-    return () => clearTimeout(timer);
+  const refreshMarketData = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      const res = await fetch("/api/market-data", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data.usdToCzk === "number" && data.usdToCzk > 0) {
+        setUsdToCzk(data.usdToCzk);
+        setFxLive(Boolean(data.fxLive));
+      }
+      if (data.quotes && typeof data.quotes === "object") {
+        const updatedSyms = Object.keys(data.quotes);
+        setLiveSymbols(updatedSyms);
+        setAssets((prev) =>
+          prev.map((asset) => {
+            const q = data.quotes[asset.symbol];
+            if (!q || typeof q.price !== "number") return asset;
+            const nextSparkline = [
+              ...asset.sparkline.slice(0, -1),
+              q.price,
+            ];
+            return {
+              ...asset,
+              price: q.price,
+              change24h:
+                typeof q.change24h === "number" ? q.change24h : asset.change24h,
+              sparkline: nextSparkline,
+            };
+          })
+        );
+      }
+      setLastUpdated(
+        new Date().toLocaleTimeString("cs-CZ", {
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      );
+    } catch {
+      // keep existing catalog prices if offline
+    } finally {
+      setIsRefreshing(false);
+    }
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      await refreshMarketData();
+      if (active) setIsLoading(false);
+    })();
+    return () => {
+      active = false;
+    };
+  }, [refreshMarketData]);
+
+  // Real periodic refresh every 60s (NO Math.random fake ticks!)
+  useEffect(() => {
+    if (!liveSimulation) return;
+    const interval = setInterval(() => {
+      refreshMarketData();
+    }, 60_000);
+    return () => clearInterval(interval);
+  }, [liveSimulation, refreshMarketData]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -99,38 +173,6 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
       root.classList.remove("dark");
     }
   }, [theme]);
-
-  useEffect(() => {
-    if (!liveSimulation) return;
-    const interval = setInterval(() => {
-      setAssets((prev) =>
-        prev.map((asset) => {
-          const vol =
-            asset.assetClass === "crypto"
-              ? 0.004
-              : asset.assetClass === "bonds"
-              ? 0.0005
-              : 0.0018;
-          const pctDelta = (Math.random() - 0.492) * vol;
-          const nextPrice = Math.max(
-            0.01,
-            Number((asset.price * (1 + pctDelta)).toFixed(2))
-          );
-          const nextChange = Number(
-            (asset.change24h + pctDelta * 100).toFixed(2)
-          );
-          const nextSparkline = [...asset.sparkline.slice(1), nextPrice];
-          return {
-            ...asset,
-            price: nextPrice,
-            change24h: nextChange,
-            sparkline: nextSparkline,
-          };
-        })
-      );
-    }, 3500);
-    return () => clearInterval(interval);
-  }, [liveSimulation]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
@@ -160,6 +202,11 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
     setActiveTab("advisor");
   }, []);
 
+  const openAiChat = useCallback(() => {
+    setAdvisorSubTab("chat");
+    setActiveTab("advisor");
+  }, []);
+
   const updateUserProfile = useCallback((data: { name: string }) => {
     const trimmed = data.name.trim();
     setUserProfile((prev) => ({ ...prev, name: trimmed }));
@@ -184,6 +231,12 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
     <ApexContext.Provider
       value={{
         assets,
+        liveSymbols,
+        usdToCzk,
+        fxLive,
+        lastUpdated,
+        isRefreshing,
+        refreshMarketData,
         watchlistIds,
         toggleWatchlist,
         alerts,
@@ -197,6 +250,7 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
         advisorSubTab,
         setAdvisorSubTab,
         openDcaCalculator,
+        openAiChat,
         selectedAssetId,
         setSelectedAssetId,
         openAssetDetail,

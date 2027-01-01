@@ -7,6 +7,7 @@ import {
   Check,
   LayoutDashboard,
   Moon,
+  RefreshCw,
   Search,
   Settings,
   Sparkles,
@@ -76,6 +77,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     userProfile,
     liveSimulation,
     setLiveSimulation,
+    liveSymbols,
+    usdToCzk,
+    lastUpdated,
+    isRefreshing,
+    refreshMarketData,
   } = useApex();
 
   const [alertsOpen, setAlertsOpen] = useState(false);
@@ -156,6 +162,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </p>
           </div>
 
+          <div className="mb-2 flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 text-[11px] text-slate-600 dark:bg-slate-900/60 dark:text-slate-400">
+            <div>
+              <div className="font-semibold text-slate-800 dark:text-slate-200">
+                1 USD = {usdToCzk.toFixed(2)} Kč
+              </div>
+              <div className="text-[10px]">
+                {liveSymbols.length > 0
+                  ? `Živá data: ${liveSymbols.length}/60${lastUpdated ? ` · ${lastUpdated}` : ""}`
+                  : "Referenční tržní data"}
+              </div>
+            </div>
+            <button
+              onClick={() => refreshMarketData()}
+              title="Obnovit tržní kurzy"
+              className="rounded-md p-1.5 text-emerald-600 transition hover:bg-emerald-500/10 dark:text-emerald-400"
+            >
+              <RefreshCw
+                className={cn("h-3.5 w-3.5", isRefreshing && "animate-spin")}
+              />
+            </button>
+          </div>
+
           <button
             onClick={() => setLiveSimulation(!liveSimulation)}
             className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/60"
@@ -165,13 +193,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <>
                   <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse-subtle" />
                   <Wifi className="h-3.5 w-3.5 text-emerald-500" />
-                  <span>Živé tržní kurzy</span>
+                  <span>Auto-obnovení (60s)</span>
                 </>
               ) : (
                 <>
                   <span className="h-2 w-2 rounded-full bg-slate-400" />
                   <WifiOff className="h-3.5 w-3.5 text-slate-400" />
-                  <span>Kurzy pozastaveny</span>
+                  <span>Auto-obnovení vyp.</span>
                 </>
               )}
             </span>

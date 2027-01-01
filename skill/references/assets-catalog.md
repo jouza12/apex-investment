@@ -41,9 +41,9 @@
 | `VTI` | Vanguard Total Stock Market ETF | ETF | USA (celý trh) | 1.01 | Nízké |
 | `EXS1` | iShares Core DAX UCITS | ETF | Evropa (Německo) | 0.92 | Střední |
 | `VNQ` | Vanguard Real Estate ETF | ETF | Nemovitosti ETF | 0.78 | Nízké |
-| `AERO` | Aero-Tower Alpha | Antigravity | Nemovitosti / Frakční | 0.45 | Střední |
-| `STRB3` | Stratosphere Ring B-3 | Antigravity | Nemovitosti / Frakční | 0.48 | Střední |
-| `CLDC` | Cloud-Citadel Nexus | Antigravity | Datová centra | 0.52 | Střední |
+| `EQIX` | Equinix, Inc. (AI Data Center REIT) | REIT | Datová centra | 0.72 | Střední |
+| `AMT` | American Tower Corp. (5G REIT) | REIT | Telekomunikační věže | 0.65 | Nízké |
+| `DLR` | Digital Realty Trust (REIT) | REIT | Datová centra | 0.74 | Střední |
 | `O` | Realty Income Corp. (REIT) | REIT | Komerční nemovitosti | 0.68 | Nízké |
 | `PLD` | Prologis, Inc. (Logistický REIT) | REIT | Logistické nemovitosti | 0.85 | Nízké |
 | `BTC` | Bitcoin | Krypto | Digitální aktiva | 2.15 | Vyšší |

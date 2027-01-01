@@ -9,7 +9,7 @@ Moderní, responzivní webová aplikace fungující jako **AI investiční porad
 - **60 investičních příležitostí** napříč **6 třídami aktiv**:
   - **Akcie (28):** NVIDIA, Microsoft, Broadcom, TSMC, Amazon, Alphabet, ASML, Eli Lilly, ČEZ, Komerční banka, MONETA Money Bank, JPMorgan, Apple, Tesla, Meta, Berkshire Hathaway, Visa, Mastercard, Netflix, AMD, Coca-Cola, McDonald's, Costco, Walmart, Johnson & Johnson, Oracle, SAP, LVMH
   - **ETF (11):** VWCE, EUNL, VOO, SXR8, VTI, QQQ, SCHD, EIMI, EXS1 (DAX), VNQ, BOTZ
-  - **Antigravity & REIT (5):** Aero-Tower Alpha, Stratosphere Ring B-3, Cloud-Citadel Nexus, Realty Income, Prologis
+  - **Nemovitosti REIT (5):** Equinix (`EQIX`), American Tower (`AMT`), Digital Realty (`DLR`), Realty Income (`O`), Prologis (`PLD`)
   - **Kryptoměny (7):** Bitcoin, Ethereum, Chainlink, Solana, Avalanche, Ripple (XRP), Cardano (ADA)
   - **Dluhopisy (4):** Český státní dluhopis 2031 (CZGOV), US Treasury 10Y, Německý Bund 10Y, iShares 20+ Year Treasury (TLT)
   - **Komodity (5):** Zlato, Stříbro, Měď & Strategické kovy, Uran ETF (URA), Ropa WTI (USO)

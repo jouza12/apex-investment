@@ -8,6 +8,7 @@ import {
   Calculator,
   CheckCircle2,
   Compass,
+  MessageSquare,
   Shield,
   Sparkles,
   Target,
@@ -16,6 +17,7 @@ import {
 import { useApex } from "@/context/ApexContext";
 import { ASSET_CLASS_LABELS, RATING_META } from "@/data/mockData";
 import { DcaCalculator } from "@/components/DcaCalculator";
+import { AiChatAdvisor } from "@/components/AiChatAdvisor";
 import { cn, formatCurrency, formatPercent } from "@/lib/utils";
 import { AssetClass, RiskLevel } from "@/types/investment";
 
@@ -40,7 +42,7 @@ const PROFILE_CONFIG: Record<
       { label: "Dluhopisy (CZGOV / US10Y)", pct: 40, color: "#8B5CF6" },
       { label: "Globální ETF (VWCE / VOO)", pct: 30, color: "#06B6D4" },
       { label: "Komodity (Zlato) & REIT", pct: 20, color: "#EAB308" },
-      { label: "Antigravity nemovitosti", pct: 10, color: "#10B981" },
+      { label: "Nemovitostní REIT (O / AMT)", pct: 10, color: "#10B981" },
     ],
     expectedReturn: "6–9 % ročně",
   },
@@ -49,10 +51,10 @@ const PROFILE_CONFIG: Record<
     desc: "Ideální poměr mezi stabilním růstem a ochranou proti poklesům.",
     allowedRisk: ["Nízké", "Střední", "Vyšší"],
     split: [
-      { label: "Indexová ETF (VOO / QQQ)", pct: 35, color: "#06B6D4" },
-      { label: "Antigravity (Aero-Tower)", pct: 25, color: "#10B981" },
+      { label: "Indexová ETF (VWCE / VOO)", pct: 35, color: "#06B6D4" },
+      { label: "Nemovitosti REIT (EQIX / O)", pct: 25, color: "#10B981" },
       { label: "Kvalitní akcie (NVDA / MSFT)", pct: 25, color: "#3B82F6" },
-      { label: "Dluhopisy & Krypto", pct: 15, color: "#F59E0B" },
+      { label: "Zlato, Dluhopisy & Krypto", pct: 15, color: "#F59E0B" },
     ],
     expectedReturn: "11–16 % ročně",
   },
@@ -61,9 +63,9 @@ const PROFILE_CONFIG: Record<
     desc: "Cíl: maximální dlouhodobé zhodnocení s vyšší volatilitou.",
     allowedRisk: ["Střední", "Vyšší", "Nízké"],
     split: [
-      { label: "Růstové AI akcie (NVDA / MSFT)", pct: 40, color: "#3B82F6" },
+      { label: "Růstové AI akcie (NVDA / AVGO)", pct: 40, color: "#3B82F6" },
       { label: "Kryptoměny (BTC / ETH)", pct: 25, color: "#F59E0B" },
-      { label: "Antigravity (Aero-Tower)", pct: 20, color: "#10B981" },
+      { label: "Data Center REIT (EQIX / DLR)", pct: 20, color: "#10B981" },
       { label: "Technologické ETF (QQQ)", pct: 15, color: "#06B6D4" },
     ],
     expectedReturn: "16–25 % ročně",
@@ -124,7 +126,7 @@ export function AdvisorView() {
 
   return (
     <div className="space-y-6">
-      {/* Top Sub-Navigation Switcher: AI Picks vs DCA Calculator */}
+      {/* Top Sub-Navigation Switcher: AI Picks vs AI Chat vs DCA Calculator */}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-xs dark:border-slate-800/80 dark:bg-[#111827]">
         <button
           onClick={() => setAdvisorSubTab("picks")}
@@ -136,7 +138,19 @@ export function AdvisorView() {
           )}
         >
           <Sparkles className="h-4 w-4" />
-          Co teď koupit (AI Tipy)
+          Co teď koupit (Tipy)
+        </button>
+        <button
+          onClick={() => setAdvisorSubTab("chat")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition sm:flex-none",
+            advisorSubTab === "chat"
+              ? "bg-emerald-600 text-white shadow-xs"
+              : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          )}
+        >
+          <MessageSquare className="h-4 w-4" />
+          AI Chat Poradce
         </button>
         <button
           onClick={() => setAdvisorSubTab("dca")}
@@ -148,12 +162,14 @@ export function AdvisorView() {
           )}
         >
           <Calculator className="h-4 w-4" />
-          DCA & Kalkulačka složeného úročení
+          DCA & Kalkulačka
         </button>
       </div>
 
       {advisorSubTab === "dca" ? (
         <DcaCalculator />
+      ) : advisorSubTab === "chat" ? (
+        <AiChatAdvisor />
       ) : (
         <>
       {/* Header */}
@@ -265,7 +281,7 @@ export function AdvisorView() {
               <option value="all">Všechny třídy aktiv (60 příležitostí)</option>
               <option value="stocks">Pouze akcie (28)</option>
               <option value="etf">Pouze ETF fondy (11)</option>
-              <option value="antigravity">Antigravity & REIT nemovitosti (5)</option>
+              <option value="antigravity">Nemovitostní fondy REIT (5)</option>
               <option value="crypto">Kryptoměny (7)</option>
               <option value="bonds">Dluhopisy (4)</option>
               <option value="commodities">Komodity – Zlato, Uran, Ropa (5)</option>

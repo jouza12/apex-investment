@@ -12,9 +12,10 @@ export const USD_TO_CZK = 23.45;
 export function formatCurrency(
   amountUsd: number,
   currency: Currency,
-  options?: { compact?: boolean; showSign?: boolean }
+  options?: { compact?: boolean; showSign?: boolean; fxRate?: number }
 ): string {
-  const value = currency === "CZK" ? amountUsd * USD_TO_CZK : amountUsd;
+  const rate = options?.fxRate ?? USD_TO_CZK;
+  const value = currency === "CZK" ? amountUsd * rate : amountUsd;
   const absVal = Math.abs(value);
   const sign = value < 0 ? "-" : options?.showSign && value > 0 ? "+" : "";
 
