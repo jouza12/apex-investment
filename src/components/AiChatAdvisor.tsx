@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import { Bot, Send, Sparkles, User } from "lucide-react";
-import { useApex } from "@/context/ApexContext";
+import { Language, useApex } from "@/context/ApexContext";
 import { ASSET_CLASS_LABELS, RATING_META } from "@/data/mockData";
 import { cn, Currency, formatCurrency, formatPercent } from "@/lib/utils";
 import { Asset } from "@/types/investment";
@@ -14,21 +14,32 @@ interface ChatMessage {
   suggestedAssetIds?: string[];
 }
 
-const QUICK_PROMPTS = [
+const QUICK_PROMPTS_CS = [
   "Co se právě teď nejvíc vyplatí koupit?",
   "Porovnej VWCE a VOO",
+  "Jaký vliv má oslabení koruny na mé dividendy z USA?",
   "Jaké české dividendové akcie doporučuješ?",
   "Mám 100 000 Kč na 10 let, jak to rozdělit?",
-  "Jak si teď stojí NVIDIA a Bitcoin?",
   "Které investice mají nejnižší riziko?",
 ];
 
-function buildAdvisorReply(
+const QUICK_PROMPTS_EN = [
+  "What is worth buying right now?",
+  "Compare VWCE and VOO",
+  "How does currency FX affect my US dividends?",
+  "Which investments have the lowest risk?",
+  "I have $5,000 for 10 years, how to split it?",
+  "How are NVIDIA and Bitcoin doing?",
+];
+
+function buildLocalAdvisorReply(
   question: string,
   assets: Asset[],
   currency: Currency,
-  fxRate: number
+  fxRate: number,
+  lang: Language
 ): { text: string; suggestedAssetIds: string[] } {
+  const isEn = lang === "en";
   const q = question.toLowerCase();
   const qNorm = q
     .normalize("NFD")
@@ -42,54 +53,109 @@ function buildAdvisorReply(
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .split(/[\s,(]+/)[0];
-    const symRegex = new RegExp(`(^|[^a-z0-9.])${sym.replace(".", "\\.")}([^a-z0-9]|$)`, "i");
-    return (
-      symRegex.test(q) ||
-      (firstWord.length >= 4 && qNorm.includes(firstWord))
+    const symRegex = new RegExp(
+      `(^|[^a-z0-9.])${sym.replace(".", "\\.")}([^a-z0-9]|$)`,
+      "i"
     );
+    return symRegex.test(q) || (firstWord.length >= 4 && qNorm.includes(firstWord));
   });
 
-  // Case A: User mentioned 2 or more specific assets -> side-by-side comparison
   if (mentioned.length >= 2) {
     const pick = mentioned.slice(0, 3);
     const best = [...pick].sort((a, b) => b.apexScore - a.apexScore)[0];
     const lines = [
-      `Porovnal jsem pro tebe ${pick.map((a) => `${a.name} (${a.symbol})`).join(" vs. ")} podle aktuálních dat:`,
+      isEn
+        ? `Comparison of ${pick.map((a) => `${a.name} (${a.symbol})`).join(" vs. ")} using live market prices:`
+        : `Porovnání ${pick.map((a) => `${a.name} (${a.symbol})`).join(" vs. ")} podle živých cen:`,
       "",
       ...pick.map((a) => {
         const upside = ((a.targetPrice - a.price) / a.price) * 100;
-        return `• ${a.symbol} — Skóre ${a.apexScore}/100 (${RATING_META[a.rating].label}) | Cena: ${formatCurrency(a.price, currency, { fxRate })} | 12M potenciál: ${formatPercent(upside)} | Dividenda: ${a.yieldApy ? `${a.yieldApy}%` : "0%"} | Riziko: ${a.riskLevel}`;
+        return `• ${a.symbol} — Score ${a.apexScore}/100 | ${formatCurrency(a.price, currency, { fxRate })} | 12M: ${formatPercent(upside)} | Div: ${a.yieldApy ? `${a.yieldApy}%` : "0%"} | ${a.riskLevel}`;
       }),
       "",
-      `Verdikt poradce: Nejlépe vychází ${best.name} (${best.symbol}) se skóre ${best.apexScore}/100. ${best.advisorSummary}`,
+      isEn
+        ? `Advisor verdict: ${best.name} (${best.symbol}) leads with score ${best.apexScore}/100.`
+        : `Verdikt poradce: Nejlépe vychází ${best.name} (${best.symbol}) se skóre ${best.apexScore}/100. ${best.advisorSummary}`,
     ];
-    return {
-      text: lines.join("\n"),
-      suggestedAssetIds: pick.map((a) => a.id),
-    };
+    return { text: lines.join("\n"), suggestedAssetIds: pick.map((a) => a.id) };
   }
 
-  // Case B: User mentioned 1 specific asset -> deep dive
   if (mentioned.length === 1) {
     const a = mentioned[0];
     const upside = ((a.targetPrice - a.price) / a.price) * 100;
     const buyBelow = a.targetPrice * 0.85;
-    const lines = [
-      `Analýza pro ${a.name} (${a.symbol}) — ${ASSET_CLASS_LABELS[a.assetClass]}:`,
-      `• Verdikt: ${RATING_META[a.rating].label} | Apex Skóre: ${a.apexScore}/100`,
-      `• Aktuální cena: ${formatCurrency(a.price, currency, { fxRate })} (${formatPercent(a.change24h)} za 24h)`,
-      `• 12M cíl poradce: ${formatCurrency(a.targetPrice, currency, { fxRate })} (${formatPercent(upside)} potenciál)`,
-      `• Ideální nákupní zóna pod: ${formatCurrency(buyBelow, currency, { fxRate })}`,
-      `• Riziko: ${a.riskLevel} | Horizont: ${a.horizon}${a.yieldApy ? ` | Dividenda/APY: ${a.yieldApy}%` : ""}`,
-      "",
-      `Shrnutí: ${a.advisorSummary}`,
-      `Hlavní plus: ${a.bullReasons[0]}`,
-      `Na co pozor: ${a.riskFactors[0]}`,
-    ];
+    const lines = isEn
+      ? [
+          `Analysis for ${a.name} (${a.symbol}):`,
+          `• Verdict: ${a.rating} | Apex Score: ${a.apexScore}/100`,
+          `• Live price: ${formatCurrency(a.price, currency, { fxRate })} (${formatPercent(a.change24h)} 24h)`,
+          `• 12M target: ${formatCurrency(a.targetPrice, currency, { fxRate })} (${formatPercent(upside)})`,
+          `• Ideal buy zone below: ${formatCurrency(buyBelow, currency, { fxRate })}`,
+          `• Horizon: ${a.horizon}${a.yieldApy ? ` | Yield: ${a.yieldApy}%` : ""}`,
+        ]
+      : [
+          `Analýza pro ${a.name} (${a.symbol}) — ${ASSET_CLASS_LABELS[a.assetClass]}:`,
+          `• Verdikt: ${RATING_META[a.rating].label} | Apex Skóre: ${a.apexScore}/100`,
+          `• Aktuální cena: ${formatCurrency(a.price, currency, { fxRate })} (${formatPercent(a.change24h)} za 24h)`,
+          `• 12M cíl poradce: ${formatCurrency(a.targetPrice, currency, { fxRate })} (${formatPercent(upside)} potenciál)`,
+          `• Ideální nákupní zóna pod: ${formatCurrency(buyBelow, currency, { fxRate })}`,
+          `• Riziko: ${a.riskLevel} | Horizont: ${a.horizon}${a.yieldApy ? ` | Dividenda/APY: ${a.yieldApy}%` : ""}`,
+          "",
+          `Shrnutí: ${a.advisorSummary}`,
+          `Hlavní plus: ${a.bullReasons[0]}`,
+          `Na co pozor: ${a.riskFactors[0]}`,
+        ];
     return { text: lines.join("\n"), suggestedAssetIds: [a.id] };
   }
 
-  // Case C: Czech / dividend stocks
+  // Complex FX / Currency / Koruna / Dollar impact question
+  if (
+    qNorm.includes("korun") ||
+    qNorm.includes("menov") ||
+    qNorm.includes("kurz") ||
+    qNorm.includes("oslab") ||
+    qNorm.includes("posil") ||
+    qNorm.includes("fx") ||
+    qNorm.includes("currency") ||
+    qNorm.includes("dollar")
+  ) {
+    return {
+      text: isEn
+        ? [
+            `FX & Currency Impact (live rate: 1 USD = ${fxRate.toFixed(2)} CZK):`,
+            "• If your home currency weakens against USD, your US stocks, ETFs, and USD dividends are worth MORE when converted back to your home currency.",
+            "• Conversely, if your home currency strengthens significantly, USD returns shrink in local terms.",
+            "• Practical rule: Keep long-term growth assets in USD/global ETFs (VWCE, VOO), and balance FX risk with local assets (CZGOV, CEZ, KOMB, MONET) if you spend in CZK.",
+          ].join("\n")
+        : [
+            `Vliv měnového kurzu (aktuálně 1 USD = ${fxRate.toFixed(2)} Kč):`,
+            "• Pokud česká koruna oslabí (např. z 23 Kč na 25 Kč za dolar), tvé americké akcie i USD dividendy mají po přepočtu do korun VYŠŠÍ hodnotu (+8,7 % jen díky kurzu).",
+            "• Naopak při výrazném posílení koruny se korunový výnos amerických dividend snižuje.",
+            "• Praktické doporučení: U dlouhodobých investic (10+ let) se měnové výkyvy vyhlazují. Pro snížení měnového rizika je ideální kombinovat globální ETF (VWCE, EUNL) s korunovými tituly (ČEZ, KOMB, MONET, CZGOV).",
+          ].join("\n"),
+      suggestedAssetIds: ["vwce", "cez", "komb", "czgov"],
+    };
+  }
+
+  // Tax / Dani / Time test
+  if (qNorm.includes("dan") || qNorm.includes("casov") || qNorm.includes("tax")) {
+    return {
+      text: isEn
+        ? [
+            "Tax efficiency tips:",
+            "• Accumulating UCITS ETFs (like VWCE, EUNL, SXR8) automatically reinvest dividends inside the fund without triggering quarterly dividend tax events.",
+            "• Always check local holding-period exemptions and consult a certified tax advisor for your specific jurisdiction.",
+          ].join("\n")
+        : [
+            "Daňová efektivita pro české investory (obecný přehled):",
+            "• Akumulační UCITS ETF (VWCE, EUNL, SXR8) automaticky reinvestují dividendy uvnitř fondu, takže ti nechodí na účet a nemusíš je každý rok danit.",
+            "• V ČR platí při prodeji cenných papírů 3letý časový test (nebo limit 100 000 Kč hrubých příjmů ročně) — vždy si však konkrétní situaci ověř u daňového poradce.",
+          ].join("\n"),
+      suggestedAssetIds: ["vwce", "sxr8", "eunl"],
+    };
+  }
+
+  // Czech / dividend stocks
   if (
     qNorm.includes("cesk") ||
     qNorm.includes("dividend") ||
@@ -99,121 +165,114 @@ function buildAdvisorReply(
       .filter((a) => (a.yieldApy ?? 0) >= 3)
       .sort((a, b) => (b.yieldApy ?? 0) - (a.yieldApy ?? 0))
       .slice(0, 5);
-    const lines = [
-      "Tady jsou nejlepší dividendové a výnosové tituly z našeho katalogu 60 aktiv:",
-      "",
-      ...divAssets.map(
-        (a) =>
-          `• ${a.name} (${a.symbol}) — výnos ${a.yieldApy?.toFixed(2)} % p.a. | Skóre ${a.apexScore}/100 (${RATING_META[a.rating].label}) | Cena ${formatCurrency(a.price, currency, { fxRate })}`
-      ),
-      "",
-      "Pro české korunové investory bez měnového rizika vynikají Komerční banka (KOMB), MONETA (MONET), ČEZ a Český státní dluhopis (CZGOV).",
-    ];
     return {
-      text: lines.join("\n"),
+      text: [
+        isEn
+          ? "Top dividend & income opportunities right now:"
+          : "Nejlepší dividendové a výnosové tituly z katalogu 60 aktiv:",
+        "",
+        ...divAssets.map(
+          (a) =>
+            `• ${a.name} (${a.symbol}) — ${a.yieldApy?.toFixed(2)} % p.a. | ${a.apexScore}/100 | ${formatCurrency(a.price, currency, { fxRate })}`
+        ),
+      ].join("\n"),
       suggestedAssetIds: divAssets.map((a) => a.id),
     };
   }
 
-  // Case D: Budget / allocation / years planning
+  // Allocation / budget
   if (
     qNorm.includes("rozdel") ||
     qNorm.includes("kc") ||
     qNorm.includes("tisic") ||
     qNorm.includes("let") ||
-    qNorm.includes("strategi")
+    qNorm.includes("split") ||
+    qNorm.includes("year")
   ) {
-    const core = ["vwce", "nvda", "eqix", "gold", "czgov"]
-      .map((id) => assets.find((a) => a.id === id))
-      .filter((x): x is Asset => Boolean(x));
-    const lines = [
-      "Pro dobře diverzifikovanou dlouhodobou strategii poradce doporučuje rozložit kapitál napříč více třídami aktiv:",
-      "",
-      "• 40 % Globální ETF (VWCE nebo EUNL) — bezpečný základ přes celý svět",
-      "• 25 % Kvalitní růstové akcie (NVDA, MSFT, AVGO nebo TSM)",
-      "• 15 % Nemovitostní REIT (EQIX, AMT nebo Realty Income O)",
-      "• 10 % Ochranná kotva v komoditách (Zlato GOLD nebo Uran URA)",
-      "• 10 % Bezpečný polštář (Český státní dluhopis CZGOV)",
-      "",
-      "Přesný výpočet růstu včetně inflace si můžeš nasimulovat v záložce „DCA & Kalkulačka složeného úročení“ hned vedle.",
-    ];
     return {
-      text: lines.join("\n"),
-      suggestedAssetIds: core.map((a) => a.id),
+      text: isEn
+        ? [
+            "Suggested diversified split across asset classes:",
+            "• 40% Global ETFs (VWCE / EUNL) — core worldwide diversification",
+            "• 25% Quality Growth Stocks (NVDA, MSFT, AVGO, TSM)",
+            "• 15% Real Estate REITs (EQIX, AMT, O)",
+            "• 10% Commodities Hedge (GOLD / URA)",
+            "• 10% Government Bonds (TLT / CZGOV)",
+          ].join("\n")
+        : [
+            "Návrh vyváženého rozložení pro dlouhodobou strategii:",
+            "• 40 % Globální ETF (VWCE nebo EUNL) — bezpečný základ přes celý svět",
+            "• 25 % Kvalitní růstové akcie (NVDA, MSFT, AVGO nebo TSM)",
+            "• 15 % Nemovitostní REIT (EQIX, AMT nebo Realty Income O)",
+            "• 10 % Ochranná kotva v komoditách (Zlato GOLD nebo Uran URA)",
+            "• 10 % Bezpečný polštář (Český státní dluhopis CZGOV)",
+          ].join("\n"),
+      suggestedAssetIds: ["vwce", "nvda", "eqix", "gold", "czgov"],
     };
   }
 
-  // Case E: Low risk / conservative
+  // Low risk
   if (
     qNorm.includes("bezpec") ||
     qNorm.includes("nizk") ||
     qNorm.includes("opatrn") ||
-    qNorm.includes("konzerv")
+    qNorm.includes("low") ||
+    qNorm.includes("safe")
   ) {
     const safe = [...assets]
       .filter((a) => a.riskLevel === "Nízké")
       .sort((a, b) => b.apexScore - a.apexScore)
       .slice(0, 5);
-    const lines = [
-      "Nejlepší možnosti s nízkým rizikem podle aktuálního Apex Skóre:",
-      "",
-      ...safe.map(
-        (a) =>
-          `• ${a.name} (${a.symbol}) — Skóre ${a.apexScore}/100 | ${RATING_META[a.rating].label} | Cena ${formatCurrency(a.price, currency, { fxRate })}`
-      ),
-      "",
-      "Kombinace globálního ETF (VWCE), zlata (GOLD) a českého dluhopisu (CZGOV) spolehlivě drží nízkou volatilitu.",
-    ];
-    return { text: lines.join("\n"), suggestedAssetIds: safe.map((a) => a.id) };
-  }
-
-  // Case F: Crypto
-  if (qNorm.includes("krypto") || qNorm.includes("crypto")) {
-    const crypto = assets
-      .filter((a) => a.assetClass === "crypto")
-      .sort((a, b) => b.apexScore - a.apexScore);
-    const lines = [
-      "Aktuální hodnocení kryptoměn (doporučená max. váha v portfoliu: 5–15 %):",
-      "",
-      ...crypto.slice(0, 4).map(
-        (a) =>
-          `• ${a.name} (${a.symbol}) — ${RATING_META[a.rating].label} (${a.apexScore}/100) | Cena ${formatCurrency(a.price, currency, { fxRate })} (${formatPercent(a.change24h)})`
-      ),
-    ];
     return {
-      text: lines.join("\n"),
-      suggestedAssetIds: crypto.slice(0, 4).map((a) => a.id),
+      text: [
+        isEn ? "Top low-risk assets:" : "Nejlepší možnosti s nízkým rizikem:",
+        "",
+        ...safe.map(
+          (a) =>
+            `• ${a.name} (${a.symbol}) — ${a.apexScore}/100 | ${formatCurrency(a.price, currency, { fxRate })}`
+        ),
+      ].join("\n"),
+      suggestedAssetIds: safe.map((a) => a.id),
     };
   }
 
-  // Default: Top picks right now (best score & upside)
-  const top = [...assets]
-    .sort((a, b) => b.apexScore - a.apexScore)
-    .slice(0, 5);
-  const lines = [
-    "Podle aktuálních dat a Apex Skóre vycházejí právě teď nejlépe tyto příležitosti:",
-    "",
-    ...top.map((a, idx) => {
-      const upside = ((a.targetPrice - a.price) / a.price) * 100;
-      return `${idx + 1}. ${a.name} (${a.symbol}) — ${RATING_META[a.rating].label} (${a.apexScore}/100) | Cena ${formatCurrency(a.price, currency, { fxRate })} | 12M potenciál ${formatPercent(upside)}`;
-    }),
-    "",
-    "Zeptej se mě na jakýkoliv konkrétní ticker (např. „NVDA vs AMD“ nebo „Jak vypadá ČEZ?“), nebo klikni na kartu níže pro detailní graf.",
-  ];
-  return { text: lines.join("\n"), suggestedAssetIds: top.map((a) => a.id) };
+  // Default Top Picks
+  const top = [...assets].sort((a, b) => b.apexScore - a.apexScore).slice(0, 5);
+  return {
+    text: [
+      isEn
+        ? "Top opportunities right now based on live prices & Apex Score:"
+        : "Podle živých cen a Apex Skóre vycházejí právě teď nejlépe tyto příležitosti:",
+      "",
+      ...top.map((a, idx) => {
+        const upside = ((a.targetPrice - a.price) / a.price) * 100;
+        return `${idx + 1}. ${a.name} (${a.symbol}) — ${a.apexScore}/100 | ${formatCurrency(a.price, currency, { fxRate })} | 12M: ${formatPercent(upside)}`;
+      }),
+    ].join("\n"),
+    suggestedAssetIds: top.map((a) => a.id),
+  };
 }
 
 export function AiChatAdvisor() {
-  const { assets, currency, usdToCzk, userProfile, openAssetDetail } = useApex();
+  const { assets, currency, usdToCzk, lang, userProfile, openAssetDetail } =
+    useApex();
   const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const isEn = lang === "en";
 
   const initialGreeting = useMemo(() => {
     const hello = userProfile.name.trim()
-      ? `Ahoj ${userProfile.name.trim()}!`
+      ? isEn
+        ? `Hi ${userProfile.name.trim()}!`
+        : `Ahoj ${userProfile.name.trim()}!`
+      : isEn
+      ? "Hi!"
       : "Ahoj!";
-    return `${hello} Jsem tvůj Apex AI Poradce. Mám přehled o všech 60 reálných aktivech včetně aktuálních kurzů (1 USD = ${usdToCzk.toFixed(2)} Kč). Zeptej se mě, co koupit, porovnej dva tituly nebo si nech navrhnout rozložení portfolia.`;
-  }, [userProfile.name, usdToCzk]);
+    return isEn
+      ? `${hello} I'm your Apex AI Advisor tracking all 60 real assets with live FX (1 USD = ${usdToCzk.toFixed(2)} CZK). Ask what to buy, compare tickers, or ask about FX & diversification.`
+      : `${hello} Jsem tvůj Apex AI Poradce. Mám přehled o všech 60 reálných aktivech včetně živého kurzu (1 USD = ${usdToCzk.toFixed(2)} Kč). Zeptej se mě, co koupit, porovnej dva tituly nebo se zeptej na vliv kurzu či diverzifikace.`;
+  }, [userProfile.name, usdToCzk, isEn]);
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -224,32 +283,84 @@ export function AiChatAdvisor() {
     },
   ]);
 
-  const sendMessage = (text: string) => {
+  const sendMessage = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || sending) return;
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: "user",
       text: trimmed,
     };
-    const reply = buildAdvisorReply(trimmed, assets, currency, usdToCzk);
-    const botMsg: ChatMessage = {
-      id: `a-${Date.now() + 1}`,
-      role: "assistant",
-      text: reply.text,
-      suggestedAssetIds: reply.suggestedAssetIds,
-    };
-    setMessages((prev) => [...prev, userMsg, botMsg]);
+    setMessages((prev) => [...prev, userMsg]);
     setInput("");
+    setSending(true);
+
+    try {
+      // Try server LLM endpoint first (uses OPENAI_API_KEY if configured)
+      const res = await fetch("/api/ai-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: trimmed,
+          lang,
+          currency,
+          usdToCzk,
+          assets: assets.map((a) => ({
+            id: a.id,
+            symbol: a.symbol,
+            name: a.name,
+            assetClass: a.assetClass,
+            price: a.price,
+            change24h: a.change24h,
+            targetPrice: a.targetPrice,
+            apexScore: a.apexScore,
+            rating: a.rating,
+            riskLevel: a.riskLevel,
+            yieldApy: a.yieldApy,
+          })),
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.mode === "llm" && data?.text) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `a-${Date.now() + 1}`,
+              role: "assistant",
+              text: data.text,
+              suggestedAssetIds: data.suggestedAssetIds ?? [],
+            },
+          ]);
+          return;
+        }
+      }
+    } catch {
+      // fall through to local engine
+    } finally {
+      setSending(false);
+    }
+
+    const reply = buildLocalAdvisorReply(trimmed, assets, currency, usdToCzk, lang);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `a-${Date.now() + 1}`,
+        role: "assistant",
+        text: reply.text,
+        suggestedAssetIds: reply.suggestedAssetIds,
+      },
+    ]);
     setTimeout(() => {
       endRef.current?.scrollIntoView({ behavior: "smooth" });
     }, 60);
   };
 
+  const quickPrompts = isEn ? QUICK_PROMPTS_EN : QUICK_PROMPTS_CS;
+
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-slate-200/80 bg-white shadow-xs dark:border-slate-800/80 dark:bg-[#111827]">
-        {/* Chat Header */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
@@ -257,17 +368,17 @@ export function AiChatAdvisor() {
             </span>
             <div>
               <h2 className="font-display text-sm font-bold text-slate-900 dark:text-white">
-                Zeptej se Apex AI Poradce
+                {isEn ? "Ask Apex AI Advisor" : "Zeptej se Apex AI Poradce"}
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Analytický chat nad všemi 60 reálnými instrumenty · pouze
-                vzdělávací AI výstupy
+                {isEn
+                  ? "Analytical chat across 60 real instruments · educational AI outputs only"
+                  : "Analytický chat nad všemi 60 reálnými instrumenty · pouze vzdělávací AI výstupy"}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Messages Area */}
         <div className="max-h-[460px] space-y-4 overflow-y-auto p-5">
           {messages.map((msg) => (
             <div
@@ -313,7 +424,7 @@ export function AiChatAdvisor() {
                           onClick={() => openAssetDetail(id)}
                           className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-600 hover:text-white dark:text-emerald-400 dark:hover:text-white"
                         >
-                          Otevřít {a.symbol} →
+                          {isEn ? `Open ${a.symbol} →` : `Otevřít ${a.symbol} →`}
                         </button>
                       );
                     })}
@@ -325,9 +436,8 @@ export function AiChatAdvisor() {
           <div ref={endRef} />
         </div>
 
-        {/* Quick Prompts */}
         <div className="flex flex-wrap gap-1.5 border-t border-slate-100 px-5 pt-3 dark:border-slate-800">
-          {QUICK_PROMPTS.map((qp) => (
+          {quickPrompts.map((qp) => (
             <button
               key={qp}
               onClick={() => sendMessage(qp)}
@@ -338,7 +448,6 @@ export function AiChatAdvisor() {
           ))}
         </div>
 
-        {/* Input Form */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -350,16 +459,20 @@ export function AiChatAdvisor() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Zeptej se např. „Porovnej VWCE a VOO“ nebo „Jaké jsou nejlepší dividendové akcie?“..."
+            placeholder={
+              isEn
+                ? 'Ask e.g. "Compare VWCE and VOO" or "How does FX affect dividends?"...'
+                : 'Zeptej se např. „Porovnej VWCE a VOO“ nebo „Jaký vliv má oslabení koruny?“...'
+            }
             className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-emerald-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:placeholder-slate-500"
           />
           <button
             type="submit"
-            disabled={!input.trim()}
+            disabled={!input.trim() || sending}
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
-            Odeslat
+            {isEn ? "Send" : "Odeslat"}
           </button>
         </form>
       </div>

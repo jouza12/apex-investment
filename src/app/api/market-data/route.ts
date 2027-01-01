@@ -2,9 +2,21 @@ import { NextResponse } from "next/server";
 
 export const revalidate = 60;
 
+interface CandleOut {
+  date: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
 interface LiveQuote {
   price: number;
   change24h: number;
+  high52w?: number;
+  low52w?: number;
+  candles?: CandleOut[];
   live: boolean;
 }
 
@@ -18,7 +30,6 @@ const COINGECKO_MAP: Record<string, string> = {
   ADA: "cardano",
 };
 
-// Map our symbols to Yahoo Finance chart symbols (including Prague .PR, Xetra .DE, Paris .PA)
 const YAHOO_SYMBOL_MAP: Record<string, string> = {
   NVDA: "NVDA",
   MSFT: "MSFT",
@@ -72,7 +83,11 @@ const YAHOO_SYMBOL_MAP: Record<string, string> = {
   USO: "USO",
 };
 
-async function fetchFxRate(): Promise<{ rate: number; live: boolean }> {
+async function fetchFxRates(): Promise<{
+  usdToCzk: number;
+  eurToUsd: number;
+  live: boolean;
+}> {
   try {
     const res = await fetch("https://open.er-api.com/v6/latest/USD", {
       next: { revalidate: 300 },
@@ -80,14 +95,22 @@ async function fetchFxRate(): Promise<{ rate: number; live: boolean }> {
     });
     if (res.ok) {
       const data = await res.json();
-      if (data?.rates?.CZK && Number.isFinite(data.rates.CZK)) {
-        return { rate: Number(data.rates.CZK.toFixed(4)), live: true };
+      const czk = data?.rates?.CZK;
+      const eur = data?.rates?.EUR;
+      if (typeof czk === "number" && czk > 0) {
+        const eurToUsd =
+          typeof eur === "number" && eur > 0 ? Number((1 / eur).toFixed(4)) : 1.08;
+        return {
+          usdToCzk: Number(czk.toFixed(4)),
+          eurToUsd,
+          live: true,
+        };
       }
     }
   } catch {
-    // fallback below
+    // fallback
   }
-  return { rate: 23.45, live: false };
+  return { usdToCzk: 23.45, eurToUsd: 1.08, live: false };
 }
 
 async function fetchCryptoQuotes(): Promise<Record<string, LiveQuote>> {
@@ -113,6 +136,45 @@ async function fetchCryptoQuotes(): Promise<Record<string, LiveQuote>> {
         }
       }
     }
+
+    // Fetch 30-day OHLC candles for each crypto in parallel
+    await Promise.all(
+      Object.entries(COINGECKO_MAP).map(async ([sym, cgId]) => {
+        if (!quotes[sym]) return;
+        try {
+          const ohlcRes = await fetch(
+            `https://api.coingecko.com/api/v3/coins/${cgId}/ohlc?vs_currency=usd&days=30`,
+            {
+              next: { revalidate: 300 },
+              signal: AbortSignal.timeout(4000),
+              headers: { Accept: "application/json" },
+            }
+          );
+          if (!ohlcRes.ok) return;
+          const rows = await ohlcRes.json();
+          if (Array.isArray(rows) && rows.length > 0) {
+            // Aggregate to ~30 daily-like candles
+            const step = Math.max(1, Math.floor(rows.length / 30));
+            const candles: CandleOut[] = [];
+            for (let i = 0; i < rows.length; i += step) {
+              const [ts, o, h, l, c] = rows[i];
+              const d = new Date(ts);
+              candles.push({
+                date: `${d.getDate()}.${d.getMonth() + 1}.`,
+                open: Number(o.toFixed(o < 10 ? 3 : 2)),
+                high: Number(h.toFixed(h < 10 ? 3 : 2)),
+                low: Number(l.toFixed(l < 10 ? 3 : 2)),
+                close: Number(c.toFixed(c < 10 ? 3 : 2)),
+                volume: 0,
+              });
+            }
+            quotes[sym].candles = candles.slice(-30);
+          }
+        } catch {
+          // ignore per-coin ohlc failure
+        }
+      })
+    );
   } catch {
     // ignore
   }
@@ -122,10 +184,13 @@ async function fetchCryptoQuotes(): Promise<Record<string, LiveQuote>> {
 async function fetchSingleYahooChart(
   ourSym: string,
   yahooSym: string,
-  fxUsdToCzk: number
+  fxUsdToCzk: number,
+  fxEurToUsd: number
 ): Promise<[string, LiveQuote] | null> {
   try {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?range=2d&interval=1d`;
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
+      yahooSym
+    )}?range=1mo&interval=1d`;
     const res = await fetch(url, {
       next: { revalidate: 60 },
       signal: AbortSignal.timeout(4500),
@@ -136,9 +201,17 @@ async function fetchSingleYahooChart(
     });
     if (!res.ok) return null;
     const data = await res.json();
-    const meta = data?.chart?.result?.[0]?.meta;
+    const result = data?.chart?.result?.[0];
+    const meta = result?.meta;
     const rawPrice = meta?.regularMarketPrice;
     if (typeof rawPrice !== "number" || !Number.isFinite(rawPrice)) return null;
+
+    let conv = 1;
+    if (meta?.currency === "CZK" && fxUsdToCzk > 0) {
+      conv = 1 / fxUsdToCzk;
+    } else if (meta?.currency === "EUR") {
+      conv = fxEurToUsd;
+    }
 
     const prevClose =
       typeof meta?.chartPreviousClose === "number" && meta.chartPreviousClose > 0
@@ -146,19 +219,53 @@ async function fetchSingleYahooChart(
         : rawPrice;
     const changePct = ((rawPrice - prevClose) / prevClose) * 100;
 
-    // Convert CZK-quoted Prague stocks to internal USD base so currency switcher stays accurate
-    let priceUsd = rawPrice;
-    if (meta?.currency === "CZK" && fxUsdToCzk > 0) {
-      priceUsd = rawPrice / fxUsdToCzk;
-    } else if (meta?.currency === "EUR") {
-      priceUsd = rawPrice * 1.08;
+    // Parse real 30-day OHLC candles
+    const timestamps: number[] = result?.timestamp || [];
+    const quote = result?.indicators?.quote?.[0];
+    const candles: CandleOut[] = [];
+    if (quote && Array.isArray(timestamps)) {
+      for (let i = 0; i < timestamps.length; i++) {
+        const o = quote.open?.[i];
+        const h = quote.high?.[i];
+        const l = quote.low?.[i];
+        const c = quote.close?.[i];
+        const v = quote.volume?.[i] ?? 0;
+        if (
+          typeof o === "number" &&
+          typeof h === "number" &&
+          typeof l === "number" &&
+          typeof c === "number"
+        ) {
+          const d = new Date(timestamps[i] * 1000);
+          candles.push({
+            date: `${d.getDate()}.${d.getMonth() + 1}.`,
+            open: Number((o * conv).toFixed(2)),
+            high: Number((h * conv).toFixed(2)),
+            low: Number((l * conv).toFixed(2)),
+            close: Number((c * conv).toFixed(2)),
+            volume: Math.round(v),
+          });
+        }
+      }
     }
+
+    const high52w =
+      typeof meta?.fiftyTwoWeekHigh === "number"
+        ? Number((meta.fiftyTwoWeekHigh * conv).toFixed(2))
+        : undefined;
+    const low52w =
+      typeof meta?.fiftyTwoWeekLow === "number"
+        ? Number((meta.fiftyTwoWeekLow * conv).toFixed(2))
+        : undefined;
 
     return [
       ourSym,
       {
-        price: Number(priceUsd.toFixed(2)),
+        price: Number((rawPrice * conv).toFixed(2)),
         change24h: Number(changePct.toFixed(2)),
+        high52w,
+        low52w,
+        candles: candles.length >= 5 ? candles : undefined,
         live: true,
       },
     ];
@@ -168,28 +275,27 @@ async function fetchSingleYahooChart(
 }
 
 async function fetchYahooQuotes(
-  fxUsdToCzk: number
+  fxUsdToCzk: number,
+  fxEurToUsd: number
 ): Promise<Record<string, LiveQuote>> {
   const quotes: Record<string, LiveQuote> = {};
   const entries = Object.entries(YAHOO_SYMBOL_MAP);
   const results = await Promise.all(
     entries.map(([ourSym, yahooSym]) =>
-      fetchSingleYahooChart(ourSym, yahooSym, fxUsdToCzk)
+      fetchSingleYahooChart(ourSym, yahooSym, fxUsdToCzk, fxEurToUsd)
     )
   );
   for (const item of results) {
-    if (item) {
-      quotes[item[0]] = item[1];
-    }
+    if (item) quotes[item[0]] = item[1];
   }
   return quotes;
 }
 
 export async function GET() {
-  const fx = await fetchFxRate();
+  const fx = await fetchFxRates();
   const [cryptoQuotes, stockQuotes] = await Promise.all([
     fetchCryptoQuotes(),
-    fetchYahooQuotes(fx.rate),
+    fetchYahooQuotes(fx.usdToCzk, fx.eurToUsd),
   ]);
 
   const quotes: Record<string, LiveQuote> = {
@@ -198,7 +304,8 @@ export async function GET() {
   };
 
   return NextResponse.json({
-    usdToCzk: fx.rate,
+    usdToCzk: fx.usdToCzk,
+    eurToUsd: fx.eurToUsd,
     fxLive: fx.live,
     liveCount: Object.keys(quotes).length,
     updatedAt: new Date().toISOString(),

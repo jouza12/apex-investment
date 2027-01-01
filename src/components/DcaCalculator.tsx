@@ -67,7 +67,8 @@ const STRATEGIES: Record<
 const INFLATION_RATE = 0.025; // 2.5% annual inflation
 
 export function DcaCalculator() {
-  const { currency, theme } = useApex();
+  const { currency, lang, theme } = useApex();
+  const isEn = lang === "en";
 
   // Store inputs in USD internally so switching CZK/USD stays seamless
   const [initialUsd, setInitialUsd] = useState<number>(2132); // ~50 000 Kč
@@ -152,7 +153,9 @@ export function DcaCalculator() {
               DCA & Kalkulačka složeného úročení
             </div>
             <h2 className="mt-2 font-display text-xl font-bold text-slate-900 dark:text-white">
-              Kolik může vynést pravidelné investování?
+              {isEn
+                ? "How much can regular investing earn?"
+                : "Kolik může vynést pravidelné investování?"}
             </h2>
             <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
               Čistě plánovací simulátor bez vkládání peněz. Posuň parametry a

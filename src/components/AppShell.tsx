@@ -24,37 +24,49 @@ import { NavTab } from "@/types/investment";
 const NAV_ITEMS: {
   id: NavTab;
   label: string;
+  labelEn: string;
   mobileLabel: string;
+  mobileLabelEn: string;
   icon: React.ElementType;
 }[] = [
   {
     id: "dashboard",
     label: "Přehled & Tipy dne",
+    labelEn: "Overview & Picks",
     mobileLabel: "Domů",
+    mobileLabelEn: "Home",
     icon: LayoutDashboard,
   },
   {
     id: "advisor",
     label: "AI Poradce",
+    labelEn: "AI Advisor",
     mobileLabel: "Poradce",
+    mobileLabelEn: "Advisor",
     icon: Sparkles,
   },
   {
     id: "markets",
     label: "Trhy & Analýzy",
+    labelEn: "Markets & Ratings",
     mobileLabel: "Trhy",
+    mobileLabelEn: "Markets",
     icon: TrendingUp,
   },
   {
     id: "portfolio",
     label: "Sledovaná strategie",
+    labelEn: "Watchlist Strategy",
     mobileLabel: "Strategie",
+    mobileLabelEn: "Strategy",
     icon: BookmarkCheck,
   },
   {
     id: "settings",
     label: "Nastavení",
+    labelEn: "Settings",
     mobileLabel: "Více",
+    mobileLabelEn: "More",
     icon: Settings,
   },
 ];
@@ -69,6 +81,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     toggleTheme,
     currency,
     setCurrency,
+    lang,
+    setLang,
     searchQuery,
     setSearchQuery,
     alerts,
@@ -84,6 +98,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     refreshMarketData,
   } = useApex();
 
+  const isEn = lang === "en";
   const [alertsOpen, setAlertsOpen] = useState(false);
   const unreadCount = alerts.filter((a) => !a.read).length;
 
@@ -114,7 +129,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               APEX INVESTMENT
             </div>
             <div className="truncate text-[10px] font-medium tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
-              AI Investiční Poradce
+              {isEn ? "AI Investment Advisor" : "AI Investiční Poradce"}
             </div>
           </div>
         </div>
@@ -143,7 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       : "text-slate-400 dark:text-slate-500"
                   )}
                 />
-                <span>{item.label}</span>
+                <span>{isEn ? item.labelEn : item.label}</span>
               </button>
             );
           })}
@@ -154,11 +169,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mb-3 rounded-xl border border-emerald-500/20 bg-emerald-500/6 p-3 dark:bg-emerald-500/10">
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
               <Sparkles className="h-3.5 w-3.5" />
-              Bez vkládání peněz
+              {isEn ? "No deposits required" : "Bez vkládání peněz"}
             </div>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
-              Čistě poradenská a analytická aplikace. Pomáhá vybrat, co se teď
-              vyplatí koupit.
+              {isEn
+                ? "Purely advisory & analytical app. Helps you choose what is worth buying now."
+                : "Čistě poradenská a analytická aplikace. Pomáhá vybrat, co se teď vyplatí koupit."}
             </p>
           </div>
 
@@ -169,7 +185,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
               <div className="text-[10px]">
                 {liveSymbols.length > 0
-                  ? `Živá data: ${liveSymbols.length}/60${lastUpdated ? ` · ${lastUpdated}` : ""}`
+                  ? `${isEn ? "Live data" : "Živá data"}: ${liveSymbols.length}/60${lastUpdated ? ` · ${lastUpdated}` : ""}`
+                  : isEn
+                  ? "Reference market data"
                   : "Referenční tržní data"}
               </div>
             </div>
@@ -235,13 +253,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Hledat aktivum pro analýzu (NVDA, BTC, VOO, Aero)..."
+                placeholder={
+                  isEn
+                    ? "Search asset for analysis (NVDA, BTC, VWCE, EQIX)..."
+                    : "Hledat aktivum pro analýzu (NVDA, BTC, VWCE, EQIX)..."
+                }
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-4 pl-10 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-emerald-500 focus:bg-white dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-emerald-500/70 dark:focus:bg-slate-900"
               />
             </div>
 
             {/* Right Actions */}
             <div className="flex items-center gap-2 sm:gap-2.5">
+              {/* Language toggle (CZ / EN) */}
+              <div className="flex items-center rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold dark:border-slate-800 dark:bg-slate-900">
+                {(["cs", "en"] as const).map((l) => (
+                  <button
+                    key={l}
+                    onClick={() => setLang(l)}
+                    className={cn(
+                      "rounded-lg px-2 py-1 uppercase transition",
+                      lang === l
+                        ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-emerald-400"
+                        : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                    )}
+                  >
+                    {l === "cs" ? "CZ" : "EN"}
+                  </button>
+                ))}
+              </div>
+
               {/* Currency toggle */}
               <div className="flex items-center rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold dark:border-slate-800 dark:bg-slate-900">
                 {(["CZK", "USD"] as const).map((c) => (
@@ -390,7 +430,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               >
                 <Icon className="h-5 w-5" />
-                <span>{item.mobileLabel}</span>
+                <span>{isEn ? item.mobileLabelEn : item.mobileLabel}</span>
               </button>
             );
           })}

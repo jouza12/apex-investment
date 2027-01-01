@@ -42,6 +42,7 @@ export function DashboardView() {
     alerts,
     currency,
     usdToCzk,
+    lang,
     theme,
     userProfile,
     openAssetDetail,
@@ -50,6 +51,7 @@ export function DashboardView() {
     setActiveTab,
     setSearchQuery,
   } = useApex();
+  const isEn = lang === "en";
 
   const [timeframe, setTimeframe] = useState<Timeframe>("1Y");
 
@@ -86,38 +88,38 @@ export function DashboardView() {
 
   const quickActions = [
     {
-      label: "AI Poradce",
-      sub: "Co koupit teď",
+      label: isEn ? "AI Advisor" : "AI Poradce",
+      sub: isEn ? "What to buy" : "Co koupit teď",
       icon: Sparkles,
       onClick: () => setActiveTab("advisor"),
     },
     {
-      label: "Top Akcie",
+      label: isEn ? "Top Stocks" : "Top Akcie",
       sub: "NVDA, MSFT",
       icon: TrendingUp,
       onClick: () => openAssetDetail("nvda"),
     },
     {
-      label: "Krypto analýza",
+      label: isEn ? "Crypto" : "Krypto analýza",
       sub: "BTC, ETH, SOL",
       icon: Bitcoin,
       onClick: () => openAssetDetail("btc"),
     },
     {
       label: "AI Chat",
-      sub: "Zeptej se poradce",
+      sub: isEn ? "Ask advisor" : "Zeptej se poradce",
       icon: MessageSquare,
       onClick: () => openAiChat(),
     },
     {
-      label: "DCA Kalkulačka",
-      sub: "Složené úročení",
+      label: isEn ? "DCA Calc" : "DCA Kalkulačka",
+      sub: isEn ? "Compound growth" : "Složené úročení",
       icon: Calculator,
       onClick: () => openDcaCalculator(),
     },
     {
-      label: "Moje strategie",
-      sub: `${watchlistIds.length} sledovaných`,
+      label: isEn ? "My Strategy" : "Moje strategie",
+      sub: isEn ? `${watchlistIds.length} watched` : `${watchlistIds.length} sledovaných`,
       icon: BookmarkCheck,
       onClick: () => setActiveTab("portfolio"),
     },
@@ -134,19 +136,26 @@ export function DashboardView() {
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
                 <Sparkles className="h-3.5 w-3.5" />
-                Denní přehled AI poradce
+                {isEn ? "Daily AI Advisor Overview" : "Denní přehled AI poradce"}
               </div>
               <h1 className="mt-2.5 font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
                 {userProfile.name.trim()
-                  ? `Vítej zpět, ${userProfile.name.trim()}`
+                  ? isEn
+                    ? `Welcome back, ${userProfile.name.trim()}`
+                    : `Vítej zpět, ${userProfile.name.trim()}`
+                  : isEn
+                  ? "Top Opportunities Today"
                   : "Nejlepší příležitosti dnešního dne"}
               </h1>
               <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                Tržní nálada je{" "}
+                {isEn ? "Market sentiment is " : "Tržní nálada je "}
                 <strong className="text-emerald-600 dark:text-emerald-400">
-                  mírně býčí (74/100)
+                  {isEn ? "moderately bullish (74/100)" : "mírně býčí (74/100)"}
                 </strong>
-                . Sledujeme 60 reálných aktiv s aktuálním kurzem{" "}
+                .{" "}
+                {isEn
+                  ? "Tracking 60 real assets at live FX "
+                  : "Sledujeme 60 reálných aktiv s aktuálním kurzem "}
                 <strong className="tabular-nums">
                   1 USD = {usdToCzk.toFixed(2)} Kč
                 </strong>
@@ -158,7 +167,7 @@ export function DashboardView() {
                       onClick={() => setActiveTab("settings")}
                       className="font-semibold text-emerald-600 underline hover:text-emerald-500 dark:text-emerald-400"
                     >
-                      Vyplň si jméno investora
+                      {isEn ? "Set your investor name" : "Vyplň si jméno investora"}
                     </button>
                   </>
                 )}
@@ -169,7 +178,7 @@ export function DashboardView() {
               onClick={() => setActiveTab("advisor")}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-500"
             >
-              Otevřít AI poradce
+              {isEn ? "Open AI Advisor" : "Otevřít AI poradce"}
               <ArrowUpRight className="h-4 w-4" />
             </button>
           </div>
@@ -243,7 +252,9 @@ export function DashboardView() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xs font-bold tracking-wider text-slate-900 uppercase dark:text-white">
-              TOP 3: Co se právě teď nejvíc vyplatí koupit
+              {isEn
+                ? "TOP 3: Best Opportunities Right Now"
+                : "TOP 3: Co se právě teď nejvíc vyplatí koupit"}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Nejlépe hodnocené příležitosti podle Apex AI Skóre

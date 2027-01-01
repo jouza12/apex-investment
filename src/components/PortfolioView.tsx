@@ -24,10 +24,12 @@ export function PortfolioView() {
     watchlistIds,
     toggleWatchlist,
     currency,
+    lang,
     theme,
     openAssetDetail,
     setActiveTab,
   } = useApex();
+  const isEn = lang === "en";
 
   const watchedAssets = useMemo(
     () =>
@@ -100,7 +102,9 @@ export function PortfolioView() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-            Sledovaná strategie a diverzifikace
+            {isEn
+              ? "Watchlist Strategy & Diversification"
+              : "Sledovaná strategie a diverzifikace"}
           </h1>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             Přehled tipů, které sis uložil ke sledování — analýza vyváženosti a

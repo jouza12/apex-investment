@@ -745,12 +745,14 @@ export function MarketsView() {
     assets,
     liveSymbols,
     currency,
+    lang,
     usdToCzk,
     searchQuery,
     setSearchQuery,
     selectedAssetId,
     setSelectedAssetId,
   } = useApex();
+  const isEn = lang === "en";
 
   const [classFilter, setClassFilter] = useState<"all" | AssetClass>("all");
   const [sortBy, setSortBy] = useState<SortKey>("score");
@@ -816,11 +818,14 @@ export function MarketsView() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-            Trhy a analytické hodnocení
+            {isEn
+              ? "Markets & Analytical Ratings"
+              : "Trhy a analytické hodnocení"}
           </h1>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            60 reálných investičních příležitostí — řaď podle skóre, dividendy,
-            potenciálu nebo rizika a porovnávej až 3 aktiva vedle sebe
+            {isEn
+              ? "60 real investment opportunities — sort by score, dividend, upside, or risk and compare up to 3 assets"
+              : "60 reálných investičních příležitostí — řaď podle skóre, dividendy, potenciálu nebo rizika a porovnávej až 3 aktiva vedle sebe"}
           </p>
         </div>
 

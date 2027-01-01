@@ -13,14 +13,103 @@ import {
   INITIAL_WATCHLIST_IDS,
 } from "@/data/mockData";
 import { Currency, USD_TO_CZK } from "@/lib/utils";
-import { Asset, MarketAlert, NavTab } from "@/types/investment";
+import {
+  AdvisorRating,
+  Asset,
+  CandlePoint,
+  MarketAlert,
+  NavTab,
+} from "@/types/investment";
 
 export type AdvisorSubTab = "picks" | "chat" | "dca";
+export type Language = "cs" | "en";
+
+interface LiveQuotePayload {
+  price: number;
+  change24h?: number;
+  high52w?: number;
+  low52w?: number;
+  candles?: CandlePoint[];
+  live?: boolean;
+}
+
+function recalibrateAssetWithLiveData(
+  asset: Asset,
+  q: LiveQuotePayload
+): Asset {
+  const livePrice = q.price;
+  const nextCandles =
+    q.candles && q.candles.length >= 5 ? q.candles : asset.candles;
+  const nextSparkline =
+    nextCandles.length >= 5
+      ? nextCandles.slice(-14).map((c) => c.close)
+      : [...asset.sparkline.slice(0, -1), livePrice];
+
+  // Update 52-week high/low using real exchange meta or real candles
+  const candleMax = Math.max(...nextCandles.map((c) => c.high), livePrice);
+  const candleMin = Math.min(...nextCandles.map((c) => c.low), livePrice);
+  const high52w = q.high52w ?? Math.max(candleMax, livePrice * 1.05);
+  const low52w = q.low52w ?? Math.min(candleMin, livePrice * 0.85);
+
+  // Recalibrate 12M targetPrice realistically relative to livePrice & 52w range
+  const ratioFromBaseline = livePrice / (asset.price || livePrice);
+  let targetPrice = asset.targetPrice;
+  if (Math.abs(ratioFromBaseline - 1) > 0.12) {
+    // Grounded 12M target based on asset class & 52-week range
+    const expectedUpside =
+      asset.assetClass === "bonds"
+        ? 0.05
+        : asset.assetClass === "commodities"
+        ? 0.14
+        : asset.assetClass === "etf"
+        ? 0.13
+        : asset.riskLevel === "Vyšší"
+        ? 0.22
+        : 0.16;
+    const midpointTarget = ((livePrice + high52w) / 2) * (1 + expectedUpside * 0.6);
+    targetPrice = Number(
+      Math.max(
+        livePrice * (1 + expectedUpside * 0.5),
+        Math.min(livePrice * 1.38, midpointTarget)
+      ).toFixed(livePrice < 10 ? 3 : 2)
+    );
+  }
+
+  // Recompute dynamic Apex Score from 52W position + baseline quality + yield
+  const span = Math.max(0.01, high52w - low52w);
+  const posIn52w = Math.max(0, Math.min(1, (livePrice - low52w) / span));
+  const discountBonus = Math.round((0.55 - posIn52w) * 14);
+  const nextScore = Math.max(
+    45,
+    Math.min(97, asset.apexScore + discountBonus)
+  );
+
+  let nextRating: AdvisorRating = asset.rating;
+  if (nextScore >= 89) nextRating = "STRONG_BUY";
+  else if (nextScore >= 79) nextRating = "BUY";
+  else if (nextScore >= 70) nextRating = "HOLD";
+  else nextRating = "WAIT";
+
+  return {
+    ...asset,
+    price: livePrice,
+    change24h:
+      typeof q.change24h === "number" ? q.change24h : asset.change24h,
+    high52w: Number(high52w.toFixed(livePrice < 10 ? 3 : 2)),
+    low52w: Number(low52w.toFixed(livePrice < 10 ? 3 : 2)),
+    targetPrice,
+    apexScore: nextScore,
+    rating: nextRating,
+    candles: nextCandles,
+    sparkline: nextSparkline,
+  };
+}
 
 interface ApexContextValue {
   assets: Asset[];
   liveSymbols: string[];
   usdToCzk: number;
+  eurToUsd: number;
   fxLive: boolean;
   lastUpdated: string | null;
   isRefreshing: boolean;
@@ -30,6 +119,8 @@ interface ApexContextValue {
   alerts: MarketAlert[];
   currency: Currency;
   setCurrency: (c: Currency) => void;
+  lang: Language;
+  setLang: (l: Language) => void;
   theme: "dark" | "light";
   toggleTheme: () => void;
   setTheme: (t: "dark" | "light") => void;
@@ -62,6 +153,7 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
   const [assets, setAssets] = useState<Asset[]>(INITIAL_ASSETS);
   const [liveSymbols, setLiveSymbols] = useState<string[]>([]);
   const [usdToCzk, setUsdToCzk] = useState<number>(USD_TO_CZK);
+  const [eurToUsd, setEurToUsd] = useState<number>(1.08);
   const [fxLive, setFxLive] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
@@ -71,6 +163,7 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
   );
   const [alerts, setAlerts] = useState<MarketAlert[]>(INITIAL_ALERTS);
   const [currency, setCurrency] = useState<Currency>("CZK");
+  const [lang, setLangState] = useState<Language>("cs");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
   const [advisorSubTab, setAdvisorSubTab] = useState<AdvisorSubTab>("picks");
@@ -96,6 +189,19 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
           setWatchlistIds(parsed);
         }
       }
+      const savedLang = window.localStorage.getItem("apex_lang_v1");
+      if (savedLang === "en" || savedLang === "cs") {
+        setLangState(savedLang);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const setLang = useCallback((next: Language) => {
+    setLangState(next);
+    try {
+      window.localStorage.setItem("apex_lang_v1", next);
     } catch {
       // ignore
     }
@@ -111,24 +217,17 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
         setUsdToCzk(data.usdToCzk);
         setFxLive(Boolean(data.fxLive));
       }
+      if (typeof data.eurToUsd === "number" && data.eurToUsd > 0) {
+        setEurToUsd(data.eurToUsd);
+      }
       if (data.quotes && typeof data.quotes === "object") {
         const updatedSyms = Object.keys(data.quotes);
         setLiveSymbols(updatedSyms);
-        setAssets((prev) =>
-          prev.map((asset) => {
-            const q = data.quotes[asset.symbol];
-            if (!q || typeof q.price !== "number") return asset;
-            const nextSparkline = [
-              ...asset.sparkline.slice(0, -1),
-              q.price,
-            ];
-            return {
-              ...asset,
-              price: q.price,
-              change24h:
-                typeof q.change24h === "number" ? q.change24h : asset.change24h,
-              sparkline: nextSparkline,
-            };
+        setAssets(() =>
+          INITIAL_ASSETS.map((baseAsset) => {
+            const q = data.quotes[baseAsset.symbol];
+            if (!q || typeof q.price !== "number") return baseAsset;
+            return recalibrateAssetWithLiveData(baseAsset, q);
           })
         );
       }
@@ -156,7 +255,6 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshMarketData]);
 
-  // Real periodic refresh every 60s (NO Math.random fake ticks!)
   useEffect(() => {
     if (!liveSimulation) return;
     const interval = setInterval(() => {
@@ -233,6 +331,7 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
         assets,
         liveSymbols,
         usdToCzk,
+        eurToUsd,
         fxLive,
         lastUpdated,
         isRefreshing,
@@ -242,6 +341,8 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
         alerts,
         currency,
         setCurrency,
+        lang,
+        setLang,
         theme,
         toggleTheme,
         setTheme,

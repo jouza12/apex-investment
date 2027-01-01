@@ -76,12 +76,14 @@ export function AdvisorView() {
   const {
     assets,
     currency,
+    lang,
     watchlistIds,
     toggleWatchlist,
     openAssetDetail,
     advisorSubTab,
     setAdvisorSubTab,
   } = useApex();
+  const isEn = lang === "en";
 
   const [riskProfile, setRiskProfile] = useState<RiskProfile>("balanced");
   const [horizon, setHorizon] = useState<HorizonOption>("medium");
@@ -138,7 +140,7 @@ export function AdvisorView() {
           )}
         >
           <Sparkles className="h-4 w-4" />
-          Co teď koupit (Tipy)
+          {isEn ? "What to Buy Now (Picks)" : "Co teď koupit (Tipy)"}
         </button>
         <button
           onClick={() => setAdvisorSubTab("chat")}
@@ -150,7 +152,7 @@ export function AdvisorView() {
           )}
         >
           <MessageSquare className="h-4 w-4" />
-          AI Chat Poradce
+          {isEn ? "AI Chat Advisor" : "AI Chat Poradce"}
         </button>
         <button
           onClick={() => setAdvisorSubTab("dca")}
@@ -162,7 +164,7 @@ export function AdvisorView() {
           )}
         >
           <Calculator className="h-4 w-4" />
-          DCA & Kalkulačka
+          {isEn ? "DCA & Calculator" : "DCA & Kalkulačka"}
         </button>
       </div>
 
@@ -181,7 +183,9 @@ export function AdvisorView() {
               Apex AI Investiční Poradce
             </div>
             <h1 className="mt-3 font-display text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
-              Co se právě teď nejvíc vyplatí koupit?
+              {isEn
+                ? "What is worth buying right now?"
+                : "Co se právě teď nejvíc vyplatí koupit?"}
             </h1>
             <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
               Nastav si svůj profil a časový horizont. Poradce vyhodnotí aktuální

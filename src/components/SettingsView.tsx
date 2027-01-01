@@ -18,11 +18,15 @@ export function SettingsView() {
     updateUserProfile,
     currency,
     setCurrency,
+    lang,
+    setLang,
+    usdToCzk,
     theme,
     setTheme,
     liveSimulation,
     setLiveSimulation,
   } = useApex();
+  const isEn = lang === "en";
 
   const [name, setName] = useState(userProfile.name);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -51,11 +55,12 @@ export function SettingsView() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-          Nastavení
+          {isEn ? "Settings" : "Nastavení"}
         </h1>
         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-          Správa profilu investora, výchozí měny, vzhledu rozhraní a právního
-          prohlášení
+          {isEn
+            ? "Manage investor profile, language, currency, theme, and AI disclaimer"
+            : "Správa profilu investora, jazyka, výchozí měny, vzhledu rozhraní a právního prohlášení"}
         </p>
       </div>
 
@@ -69,7 +74,7 @@ export function SettingsView() {
             <div className="flex items-center gap-2.5">
               <User className="h-4.5 w-4.5 text-emerald-500" />
               <h2 className="font-display text-sm font-bold text-slate-900 dark:text-white">
-                Profil investora
+                {isEn ? "Investor Profile" : "Profil investora"}
               </h2>
             </div>
             <span className="rounded-full bg-emerald-500/12 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
@@ -80,13 +85,13 @@ export function SettingsView() {
           <div className="space-y-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">
-                Jméno investora
+                {isEn ? "Investor Name" : "Jméno investora"}
               </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Zadejte své jméno..."
+                placeholder={isEn ? "Enter your name..." : "Zadejte své jméno..."}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-emerald-500 dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:placeholder-slate-500"
               />
             </div>
@@ -104,7 +109,7 @@ export function SettingsView() {
                 type="submit"
                 className="rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-500"
               >
-                Uložit profil
+                {isEn ? "Save Profile" : "Uložit profil"}
               </button>
             </div>
           </div>
@@ -115,17 +120,49 @@ export function SettingsView() {
           <div className="flex items-center gap-2.5">
             <Globe className="h-4.5 w-4.5 text-emerald-500" />
             <h2 className="font-display text-sm font-bold text-slate-900 dark:text-white">
-              Předvolby zobrazení
+              {isEn ? "Display & Language Preferences" : "Předvolby zobrazení a jazyka"}
             </h2>
+          </div>
+
+          {/* Language */}
+          <div>
+            <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              {isEn ? "Interface Language" : "Jazyk rozhraní"}
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-3">
+              <button
+                onClick={() => setLang("cs")}
+                className={cn(
+                  "rounded-xl border px-4 py-2.5 text-left text-xs font-bold transition",
+                  lang === "cs"
+                    ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    : "border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-400"
+                )}
+              >
+                🇨🇿 Čeština (CZ)
+              </button>
+              <button
+                onClick={() => setLang("en")}
+                className={cn(
+                  "rounded-xl border px-4 py-2.5 text-left text-xs font-bold transition",
+                  lang === "en"
+                    ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    : "border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-400"
+                )}
+              >
+                🇬🇧 English (EN)
+              </button>
+            </div>
           </div>
 
           {/* Currency */}
           <div>
             <div className="text-xs font-medium text-slate-600 dark:text-slate-300">
-              Výchozí měna cen a cílů
+              {isEn ? "Default Currency" : "Výchozí měna cen a cílů"}
             </div>
             <p className="text-[11px] text-slate-400">
-              Aktuální přepočetní kurz: 1 USD = {USD_TO_CZK} CZK
+              {isEn ? "Live FX rate:" : "Aktuální přepočetní kurz:"} 1 USD ={" "}
+              {usdToCzk.toFixed(2)} CZK
             </p>
             <div className="mt-2.5 grid grid-cols-2 gap-3">
               {(["CZK", "USD"] as const).map((c) => (
