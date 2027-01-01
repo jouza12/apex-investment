@@ -1,0 +1,46 @@
+# Katalog 42 podporovaných instrumentů
+
+| Ticker | Název | Třída | Sektor | Beta | Riziko |
+| --- | --- | --- | --- | --- | --- |
+| `NVDA` | NVIDIA Corp. | Akcie | Technologie / AI | 1.65 | Vyšší |
+| `MSFT` | Microsoft Corp. | Akcie | Technologie / Cloud | 0.92 | Nízké |
+| `TSM` | Taiwan Semiconductor (TSMC) | Akcie | Polovodiče | 1.24 | Střední |
+| `AMZN` | Amazon.com Inc. | Akcie | E-commerce / Cloud | 1.18 | Střední |
+| `GOOGL` | Alphabet Inc. (Google) | Akcie | Technologie / Reklama | 1.04 | Nízké |
+| `ASML` | ASML Holding N.V. | Akcie | Polovodiče | 1.32 | Střední |
+| `LLY` | Eli Lilly & Co. | Akcie | Zdravotnictví | 0.58 | Střední |
+| `CEZ` | ČEZ, a. s. | Akcie | Energetika (CZ) | 0.62 | Nízké |
+| `KOMB` | Komerční banka | Akcie | Finance (CZ) | 0.74 | Nízké |
+| `JPM` | JPMorgan Chase & Co. | Akcie | Finance | 1.08 | Nízké |
+| `TSLA` | Tesla, Inc. | Akcie | Auto / AI / Energie | 2.05 | Vyšší |
+| `META` | Meta Platforms | Akcie | Technologie / Reklama | 1.28 | Střední |
+| `BRK.B` | Berkshire Hathaway | Akcie | Konglomerát | 0.78 | Nízké |
+| `V` | Visa Inc. | Akcie | Finance / Platby | 0.89 | Nízké |
+| `NFLX` | Netflix, Inc. | Akcie | Média / Streaming | 1.22 | Střední |
+| `AMD` | Advanced Micro Devices | Akcie | Polovodiče / AI | 1.72 | Vyšší |
+| `KO` | The Coca-Cola Company | Akcie | Spotřební zboží | 0.56 | Nízké |
+| `MCD` | McDonald's Corp. | Akcie | Spotřební zboží | 0.64 | Nízké |
+| `AAPL` | Apple Inc. | Akcie | Technologie | 1.12 | Nízké |
+| `EUNL` | iShares Core MSCI World UCITS | ETF | Globální (rozvinuté) | 0.96 | Nízké |
+| `VWCE` | Vanguard FTSE All-World UCITS | ETF | Globální (celý svět) | 0.94 | Nízké |
+| `VOO` | S&P 500 ETF (Vanguard) | ETF | USA (S&P 500) | 1.00 | Nízké |
+| `SXR8` | iShares Core S&P 500 UCITS | ETF | USA (S&P 500) | 1.00 | Nízké |
+| `QQQ` | Invesco QQQ Trust | ETF | Technologie (Nasdaq-100) | 1.22 | Střední |
+| `SCHD` | Schwab US Dividend Equity | ETF | Dividendové (USA) | 0.76 | Nízké |
+| `EIMI` | iShares Core MSCI EM | ETF | Rozvíjející se trhy | 0.88 | Střední |
+| `BOTZ` | Global X Robotics & AI ETF | ETF | Robotika / AI | 1.38 | Vyšší |
+| `AERO` | Aero-Tower Alpha | Antigravity | Nemovitosti / Frakční | 0.45 | Střední |
+| `STRB3` | Stratosphere Ring B-3 | Antigravity | Nemovitosti / Frakční | 0.48 | Střední |
+| `CLDC` | Cloud-Citadel Nexus | Antigravity | Datová centra | 0.52 | Střední |
+| `O` | Realty Income Corp. (REIT) | REIT | Komerční nemovitosti | 0.68 | Nízké |
+| `BTC` | Bitcoin | Krypto | Digitální aktiva | 2.15 | Vyšší |
+| `ETH` | Ethereum | Krypto | Digitální aktiva | 2.42 | Vyšší |
+| `LINK` | Chainlink | Krypto | Digitální aktiva | 2.65 | Vyšší |
+| `SOL` | Solana | Krypto | Digitální aktiva | 2.90 | Vyšší |
+| `AVAX` | Avalanche | Krypto | Digitální aktiva | 2.85 | Vyšší |
+| `CZGOV` | Český státní dluhopis 2031 | Dluhopisy | Státní dluhopisy (CZ) | 0.12 | Nízké |
+| `US10Y` | US Treasury 10Y Bond | Dluhopisy | Státní dluhopisy (USA) | 0.15 | Nízké |
+| `DE10Y` | Německý Bund 10Y | Dluhopisy | Státní dluhopisy (EU) | 0.10 | Nízké |
+| `GOLD` | Fyzické zlato (XAU) | Komodity | Drahé kovy | 0.18 | Nízké |
+| `SLV` | Stříbro (SLV) | Komodity | Drahé / Prům. kovy | 0.62 | Střední |
+| `COPX` | Měď & Strategické kovy | Komodity | Průmyslové kovy | 1.15 | Střední |

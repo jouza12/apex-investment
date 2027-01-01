@@ -28,6 +28,27 @@ npm run dev
 
 *(Na Windows s Node.js v26 v případě chyby SSL certifikátu nastav před instalací/buildem: `$env:NODE_OPTIONS="--use-system-ca"`.)*
 
+## AI Agent Skill Pack (`skill/`) — připraveno pro Agensi.io, Claude Code, Codex a Cursor
+
+Ve složce `skill/` najdeš kompletní bez-závislostní balíček se všemi **7 investičními moduly**:
+1. **Živá tržní data + kurz USD/CZK** (`fx` + `--price` / `--fx` vstupy pro Agensi nástroje)
+2. **Apex Score & verdikt** (`score`) — skóre 0–100 + cenová zóna *ve slevě / férová / přehřáté*
+3. **Analýza rizika a diverzifikace** (`risk`) — Beta, RSI-14, volatilita a varování při koncentraci
+4. **DCA & Kalkulačka složeného úročení** (`dca`) — v CZK/USD včetně inflace
+5. **Porovnávač aktiv vedle sebe** (`compare`) — srovnání 2–3 tickerů
+6. **Automatický tržní briefing** (`briefing`) — TOP 5 signálů, výhodné nákupní zóny i přehřátá aktiva
+7. **Povinný AI Disclaimer** — automaticky připojený ke každému výstupu
+
+```bash
+node skill/scripts/apex_advisor.mjs score NVDA --currency CZK
+node skill/scripts/apex_advisor.mjs risk "NVDA:40,MSFT:30,BTC:30"
+node skill/scripts/apex_advisor.mjs dca --initial 50000 --monthly 5000 --years 10 --rate 11 --inflation 2.5 --currency CZK
+node skill/scripts/apex_advisor.mjs compare VWCE,SXR8,VOO --currency CZK
+node skill/scripts/apex_advisor.mjs briefing --currency CZK
+```
+
+Podrobný popis najdeš v [`skill/SKILL.md`](skill/SKILL.md).
+
 ## Technologie
 - Next.js 15 (App Router) + TypeScript
 - Tailwind CSS v4
