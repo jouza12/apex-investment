@@ -6,13 +6,13 @@ Moderní, responzivní webová aplikace fungující jako **AI investiční porad
 
 ## Hlavní funkce
 - **Povinný AI Disclaimer** při prvním vstupu do aplikace (uživatel musí zaškrtnout souhlas).
-- **42 investičních příležitostí** napříč **6 třídami aktiv**:
-  - **Akcie (19):** NVIDIA, Microsoft, TSMC, Amazon, Alphabet, ASML, Eli Lilly, ČEZ, Komerční banka, JPMorgan, Apple, Tesla, Meta, Berkshire Hathaway, Visa, Netflix, AMD, Coca-Cola, McDonald's
-  - **ETF (8):** VWCE, EUNL, VOO, SXR8, QQQ, SCHD, EIMI, BOTZ
-  - **Antigravity & REIT (4):** Aero-Tower Alpha, Stratosphere Ring B-3, Cloud-Citadel Nexus, Realty Income
-  - **Kryptoměny (5):** Bitcoin, Ethereum, Chainlink, Solana, Avalanche
-  - **Dluhopisy (3):** Český státní dluhopis 2031 (CZGOV), US Treasury 10Y, Německý Bund 10Y
-  - **Komodity (3):** Zlato, Stříbro, Měď & Strategické kovy
+- **60 investičních příležitostí** napříč **6 třídami aktiv**:
+  - **Akcie (28):** NVIDIA, Microsoft, Broadcom, TSMC, Amazon, Alphabet, ASML, Eli Lilly, ČEZ, Komerční banka, MONETA Money Bank, JPMorgan, Apple, Tesla, Meta, Berkshire Hathaway, Visa, Mastercard, Netflix, AMD, Coca-Cola, McDonald's, Costco, Walmart, Johnson & Johnson, Oracle, SAP, LVMH
+  - **ETF (11):** VWCE, EUNL, VOO, SXR8, VTI, QQQ, SCHD, EIMI, EXS1 (DAX), VNQ, BOTZ
+  - **Antigravity & REIT (5):** Aero-Tower Alpha, Stratosphere Ring B-3, Cloud-Citadel Nexus, Realty Income, Prologis
+  - **Kryptoměny (7):** Bitcoin, Ethereum, Chainlink, Solana, Avalanche, Ripple (XRP), Cardano (ADA)
+  - **Dluhopisy (4):** Český státní dluhopis 2031 (CZGOV), US Treasury 10Y, Německý Bund 10Y, iShares 20+ Year Treasury (TLT)
+  - **Komodity (5):** Zlato, Stříbro, Měď & Strategické kovy, Uran ETF (URA), Ropa WTI (USO)
 - **AI Poradce:** Doporučení seřazená podle Apex AI Skóre (0–100), vztahu k riziku a investičního horizontu.
 - **DCA & Kalkulačka složeného úročení:** Interaktivní plánovač pravidelných investic (1–30 let) se započtením inflace (2,5 %).
 - **Cenová zóna „Výhodná cena vs. Přehřáté“:** Vizuální indikátor na detailu každého ze 42 aktiv.

@@ -31,13 +31,13 @@ import { cn, formatCurrency, formatPercent } from "@/lib/utils";
 import { Asset, AssetClass, CandlePoint } from "@/types/investment";
 
 const FILTER_TABS: { id: "all" | AssetClass; label: string }[] = [
-  { id: "all", label: "Všechna aktiva (42)" },
-  { id: "stocks", label: "Akcie (19)" },
-  { id: "etf", label: "ETF (8)" },
-  { id: "antigravity", label: "Antigravity & REIT (4)" },
-  { id: "crypto", label: "Kryptoměny (5)" },
-  { id: "bonds", label: "Dluhopisy (3)" },
-  { id: "commodities", label: "Komodity (3)" },
+  { id: "all", label: "Všechna aktiva (60)" },
+  { id: "stocks", label: "Akcie (28)" },
+  { id: "etf", label: "ETF (11)" },
+  { id: "antigravity", label: "Antigravity & REIT (5)" },
+  { id: "crypto", label: "Kryptoměny (7)" },
+  { id: "bonds", label: "Dluhopisy (4)" },
+  { id: "commodities", label: "Komodity (5)" },
 ];
 
 function CustomCandlestickChart({

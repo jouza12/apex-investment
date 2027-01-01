@@ -1,6 +1,6 @@
 ---
 name: apex-investment-advisor
-description: AI investment advisor & portfolio analyst supporting 42 assets (stocks, ETFs, crypto, bonds, commodities, REITs) in CZK/USD. Provides live market data hooks, Apex Score (0-100) with valuation zones, Beta/RSI/volatility risk & diversification analysis, inflation-adjusted DCA compound interest calculator, side-by-side asset comparison, automated market briefings, and a mandatory AI disclaimer on every output.
+description: AI investment advisor & portfolio analyst supporting 60 assets (stocks, ETFs, crypto, bonds, commodities, REITs) in CZK/USD. Provides live market data hooks, Apex Score (0-100) with valuation zones, Beta/RSI/volatility risk & diversification analysis, inflation-adjusted DCA compound interest calculator, side-by-side asset comparison, automated market briefings, and a mandatory AI disclaimer on every output.
 license: MIT
 metadata:
   author: jouza12
@@ -13,7 +13,7 @@ metadata:
 
 # Apex Investment — AI Investiční Poradce (Skill Pack)
 
-Tento skill přeměňuje AI agenta na analytického investičního poradce zaměřeného na **42 instrumentů napříč 6 třídami aktiv** (Akcie, ETF, Antigravity & REIT, Kryptoměny, Dluhopisy, Komodity) s výpočty v **CZK** i **USD**.
+Tento skill přeměňuje AI agenta na analytického investičního poradce zaměřeného na **60 instrumentů napříč 6 třídami aktiv** (Akcie, ETF, Antigravity & REIT, Kryptoměny, Dluhopisy, Komodity) s výpočty v **CZK** i **USD**.
 
 > **⚠️ POVINNÉ PRAVIDLO (Skill #7 — AI Disclaimer):**
 > **Každá odpověď** vygenerovaná tímto skillem **MUSÍ** obsahovat závěrečné upozornění, že veškeré analýzy, skóre, cílové ceny a signály jsou generovány umělou inteligencí (AI) pouze pro informační a vzdělávací účely, nejedná se o licencované investiční poradenství a autor aplikace nenese žádnou právní ani finanční odpovědnost za rozhodnutí uživatele.
@@ -75,7 +75,7 @@ Pro strojové zpracování přidej přepínač `--json` — vrátí strukturovan
 ---
 
 ## Další dokumentace
-- [Katalog 42 instrumentů](references/assets-catalog.md)
+- [Katalog 60 instrumentů](references/assets-catalog.md)
 - [Metodika Apex Score, rizika a cenových zón](references/scoring-methodology.md)
 
 ## Doporučený pracovní postup agenta

@@ -262,13 +262,13 @@ export function AdvisorView() {
               }
               className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             >
-              <option value="all">Všechny třídy aktiv (42 příležitostí)</option>
-              <option value="stocks">Pouze akcie (19)</option>
-              <option value="etf">Pouze ETF fondy (8)</option>
-              <option value="antigravity">Antigravity & REIT nemovitosti (4)</option>
-              <option value="crypto">Kryptoměny (5)</option>
-              <option value="bonds">Dluhopisy (3)</option>
-              <option value="commodities">Komodity – Zlato, Stříbro, Měď (3)</option>
+              <option value="all">Všechny třídy aktiv (60 příležitostí)</option>
+              <option value="stocks">Pouze akcie (28)</option>
+              <option value="etf">Pouze ETF fondy (11)</option>
+              <option value="antigravity">Antigravity & REIT nemovitosti (5)</option>
+              <option value="crypto">Kryptoměny (7)</option>
+              <option value="bonds">Dluhopisy (4)</option>
+              <option value="commodities">Komodity – Zlato, Uran, Ropa (5)</option>
             </select>
             <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
               Můžeš si zobrazit buď celý trh, nebo konkrétní segment.

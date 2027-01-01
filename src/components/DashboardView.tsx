@@ -488,7 +488,7 @@ export function DashboardView() {
                   Zatím nesleduješ žádná aktiva
                 </div>
                 <p className="mt-1 max-w-xs text-xs text-slate-500 dark:text-slate-400">
-                  Vyber si z 42 možností v AI Poradci nebo na Trzích a ulož si
+                  Vyber si z 60 možností v AI Poradci nebo na Trzích a ulož si
                   vlastní strategii.
                 </p>
                 <button
